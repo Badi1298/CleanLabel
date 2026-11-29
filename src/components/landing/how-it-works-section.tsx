@@ -1,5 +1,5 @@
 import { Calendar, Flag, Search, Store } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CategoryIcon } from "#/components/categories/category-icon";
 import {
 	getCatalogCategories,
@@ -7,14 +7,71 @@ import {
 	SAMPLE_STORES,
 	type StepId,
 } from "#/components/landing/landing-data";
+import { useRevealOnScroll } from "#/components/landing/use-reveal-on-scroll";
 import { Badge } from "#/components/ui/badge";
 import { ScoreBadge } from "#/components/ui/score-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { m } from "#/paraglide/messages.js";
 
+const STEP_ORDER: Record<StepId, number> = {
+	cauta: 0,
+	vezi: 1,
+	alege: 2,
+};
+
 export function HowItWorksSection() {
 	const [activeStep, setActiveStep] = useState<StepId>("cauta");
+	const [direction, setDirection] = useState<"forward" | "backward">("forward");
+	const [hasSwitched, setHasSwitched] = useState(false);
+	const [mobileHeight, setMobileHeight] = useState<number | null>(null);
+	const panelRefs = useRef<Partial<Record<StepId, HTMLDivElement | null>>>({});
+	const { ref: headingRef, revealState: headingReveal } = useRevealOnScroll();
 	const stepItems = getStepItems();
+
+	const handleStepChange = (nextStep: StepId) => {
+		if (nextStep === activeStep) return;
+		setDirection(
+			STEP_ORDER[nextStep] >= STEP_ORDER[activeStep] ? "forward" : "backward",
+		);
+		setHasSwitched(true);
+		setActiveStep(nextStep);
+	};
+
+	useEffect(() => {
+		const mediaQuery = window.matchMedia("(max-width: 639.98px)");
+		let resizeObserver: ResizeObserver | undefined;
+
+		const syncHeight = () => {
+			resizeObserver?.disconnect();
+			resizeObserver = undefined;
+
+			if (!mediaQuery.matches) {
+				setMobileHeight(null);
+				return;
+			}
+
+			const activePanel = panelRefs.current[activeStep];
+			if (!activePanel) return;
+
+			const updateHeight = () => {
+				setMobileHeight(activePanel.offsetHeight);
+			};
+
+			updateHeight();
+			if (typeof ResizeObserver !== "undefined") {
+				resizeObserver = new ResizeObserver(updateHeight);
+				resizeObserver.observe(activePanel);
+			}
+		};
+
+		syncHeight();
+		mediaQuery.addEventListener("change", syncHeight);
+
+		return () => {
+			mediaQuery.removeEventListener("change", syncHeight);
+			resizeObserver?.disconnect();
+		};
+	}, [activeStep]);
 
 	return (
 		<section
@@ -22,7 +79,11 @@ export function HowItWorksSection() {
 			aria-labelledby="how-it-works-heading"
 			className="scroll-mt-20 max-w-6xl mx-auto px-4 md:px-6 py-16 md:py-24"
 		>
-			<div className="max-w-2xl mx-auto text-center">
+			<div
+				ref={headingRef}
+				data-reveal={headingReveal}
+				className="landing-reveal max-w-2xl mx-auto text-center"
+			>
 				<h2
 					id="how-it-works-heading"
 					className="display-title text-3xl sm:text-4xl md:text-[2.65rem] font-bold tracking-tight text-foreground dark:text-[#FBF4E6] text-balance"
@@ -37,19 +98,19 @@ export function HowItWorksSection() {
 			{/* Interactive 3-Step Tabbed Interface (single control strip) */}
 			<Tabs
 				value={activeStep}
-				onValueChange={(value) => setActiveStep(value as StepId)}
+				onValueChange={(value) => handleStepChange(value as StepId)}
 				className="mt-9 md:mt-11 gap-0"
 			>
 				<div className="flex justify-center border-b border-border">
 					<TabsList
 						aria-label={m.landing_how_tabs_aria()}
-						className="h-auto w-auto bg-transparent p-0 rounded-none flex flex-nowrap items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar max-w-full"
+						className="landing-how-tablist h-auto w-auto bg-transparent p-0 rounded-none flex flex-nowrap items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar max-w-full"
 					>
 						{stepItems.map((step, index) => (
 							<TabsTrigger
 								key={step.id}
 								value={step.id}
-								className="relative flex-none shrink-0 rounded-none bg-transparent px-4 sm:px-6 py-3.5 text-sm sm:text-base font-bold text-muted-foreground shadow-none hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-[#1B4332] dark:data-[state=active]:text-[#FCE8C6] data-[state=active]:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] dark:focus-visible:outline-[#FCE8C6] after:content-[''] after:absolute after:inset-x-2 after:bottom-0 after:border-b-[3px] after:border-transparent after:rounded-full after:transition-colors data-[state=active]:after:border-[#1B4332] dark:data-[state=active]:after:border-[#D8AB54]"
+								className="landing-how-tab relative flex-none shrink-0 rounded-none bg-transparent px-4 sm:px-6 py-3.5 text-sm sm:text-base font-bold text-muted-foreground shadow-none hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-[#1B4332] dark:data-[state=active]:text-[#FCE8C6] data-[state=active]:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] dark:focus-visible:outline-[#FCE8C6]"
 							>
 								{index + 1}. {step.tabLabel}
 							</TabsTrigger>
@@ -57,36 +118,62 @@ export function HowItWorksSection() {
 					</TabsList>
 				</div>
 
-				{stepItems.map((step) => (
-					<TabsContent key={step.id} value={step.id} className="mt-8 md:mt-10">
-						<div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-center">
-							{/* Step Explanation */}
-							<div className="lg:col-span-5 space-y-3.5">
-								<h3 className="display-title text-2xl sm:text-[1.75rem] md:text-[2rem] font-bold tracking-tight text-foreground dark:text-[#FBF4E6] text-balance">
-									{step.stepTitle}
-								</h3>
-								<p className="text-sm sm:text-base text-[#4A554E] dark:text-[#B8C4BC] leading-relaxed text-pretty">
-									{step.description}
-								</p>
-							</div>
+				<div
+					data-direction={direction}
+					data-switched={hasSwitched ? "true" : "false"}
+					data-height-animate={
+						hasSwitched && mobileHeight !== null ? "true" : "false"
+					}
+					style={
+						mobileHeight !== null ? { height: `${mobileHeight}px` } : undefined
+					}
+					className="landing-how-panels mt-8 md:mt-10"
+				>
+					{stepItems.map((step) => {
+						const isActive = step.id === activeStep;
+						return (
+							<TabsContent
+								key={step.id}
+								value={step.id}
+								forceMount
+								aria-hidden={!isActive}
+								inert={!isActive || undefined}
+								tabIndex={isActive ? 0 : -1}
+								ref={(node) => {
+									panelRefs.current[step.id] = node;
+								}}
+								className="landing-how-panel mt-0"
+							>
+								<div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-center">
+									{/* Step Explanation */}
+									<div className="lg:col-span-5 space-y-3.5">
+										<h3 className="display-title text-2xl sm:text-[1.75rem] md:text-[2rem] font-bold tracking-tight text-foreground dark:text-[#FBF4E6] text-balance">
+											{step.stepTitle}
+										</h3>
+										<p className="text-sm sm:text-base text-[#4A554E] dark:text-[#B8C4BC] leading-relaxed text-pretty">
+											{step.description}
+										</p>
+									</div>
 
-							{/* Step App Visual Mockup */}
-							<div className="lg:col-span-7">
-								<figure className="space-y-3">
-									{step.id === "cauta" && <StepSearchVisual />}
-									{step.id === "vezi" && <StepInspectVisual />}
-									{step.id === "alege" && <StepChooseVisual />}
+									{/* Step App Visual Mockup */}
+									<div className="lg:col-span-7">
+										<figure className="space-y-3">
+											{step.id === "cauta" && <StepSearchVisual />}
+											{step.id === "vezi" && <StepInspectVisual />}
+											{step.id === "alege" && <StepChooseVisual />}
 
-									{step.note && (
-										<figcaption className="text-xs text-muted-foreground text-center sm:text-left leading-relaxed px-1">
-											{step.note}
-										</figcaption>
-									)}
-								</figure>
-							</div>
-						</div>
-					</TabsContent>
-				))}
+											{step.note && (
+												<figcaption className="text-xs text-muted-foreground text-center sm:text-left leading-relaxed px-1">
+													{step.note}
+												</figcaption>
+											)}
+										</figure>
+									</div>
+								</div>
+							</TabsContent>
+						);
+					})}
+				</div>
 			</Tabs>
 		</section>
 	);

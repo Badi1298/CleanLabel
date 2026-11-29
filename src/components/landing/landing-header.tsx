@@ -44,7 +44,7 @@ export function LandingHeader({
 		"flex items-center min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#FCE8C6]/85 hover:text-[#FCE8C6] hover:bg-[#FBF4E6]/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8AB54]";
 
 	return (
-		<header className="sticky top-0 z-40 bg-[#1B4332]/95 dark:bg-[#112A1F]/95 backdrop-blur-md border-b border-[#FCE8C6]/12">
+		<header className="landing-header-elevate sticky top-0 z-40 bg-[#1B4332]/95 dark:bg-[#112A1F]/95 backdrop-blur-md border-b border-[#FCE8C6]/12">
 			<div className="max-w-6xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
 				{isLandingPage ? (
 					<a href="#top" className={brandClassName}>
@@ -93,7 +93,7 @@ export function LandingHeader({
 
 					<Button
 						asChild
-						className="h-auto min-h-10 px-4 sm:px-5 py-2 rounded-full bg-[#D8AB54] hover:bg-[#E2BA68] text-[#112A1F] text-xs sm:text-sm font-extrabold shadow-xs shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
+						className="landing-cta-primary h-auto min-h-10 px-4 sm:px-5 py-2 rounded-full bg-[#D8AB54] hover:bg-[#E2BA68] text-[#112A1F] text-xs sm:text-sm font-extrabold shadow-xs shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
 					>
 						<Link to={ctaTarget}>{ctaLabel}</Link>
 					</Button>
@@ -172,7 +172,7 @@ export function LandingHeader({
 
 								<Button
 									asChild
-									className="w-full h-auto min-h-11 px-5 py-2.5 rounded-full bg-[#D8AB54] hover:bg-[#E2BA68] text-[#112A1F] text-sm font-extrabold shadow-xs"
+									className="landing-cta-primary w-full h-auto min-h-11 px-5 py-2.5 rounded-full bg-[#D8AB54] hover:bg-[#E2BA68] text-[#112A1F] text-sm font-extrabold shadow-xs"
 								>
 									<Link to={ctaTarget} onClick={() => setMobileNavOpen(false)}>
 										{ctaLabel}

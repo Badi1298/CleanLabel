@@ -144,6 +144,10 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+html {
+  scroll-padding-top: 4.5rem;
+}
+
 html,
 body,
 #app {
@@ -465,6 +469,310 @@ dialog::backdrop {
   }
   to {
     transform: scaleX(1);
+  }
+}
+
+/* Landing page motion & micro-interactions (compositor-only, opt-in to motion) */
+.landing-hero-title,
+.landing-hero-subtitle,
+.landing-hero-cta,
+.landing-reveal,
+.landing-reveal-item,
+.landing-reviews-reveal,
+.landing-reviews-desktop-item {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    .landing-header-elevate {
+      animation: landing-header-shadow auto linear both;
+      animation-timeline: scroll(block root);
+      animation-range: 0px 48px;
+    }
+  }
+
+  .landing-hero-title {
+    animation: landing-hero-settle 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .landing-hero-subtitle {
+    animation: landing-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  }
+
+  .landing-hero-cta {
+    animation: landing-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+  }
+
+  .landing-reveal[data-reveal="hidden"],
+  .landing-reveal-group[data-reveal="hidden"] .landing-reveal-item {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  .landing-reveal[data-reveal="visible"],
+  .landing-reveal-group[data-reveal="visible"] .landing-reveal-item {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+  }
+
+  @media (max-width: 767.98px) {
+    .landing-reviews-reveal[data-reveal="hidden"] {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+    }
+
+    .landing-reviews-reveal[data-reveal="visible"] {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  @media (min-width: 768px) {
+    .landing-reviews-reveal[data-reveal="hidden"] .landing-reviews-desktop-item {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+    }
+
+    .landing-reviews-reveal[data-reveal="visible"] .landing-reviews-desktop-item {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+    }
+  }
+}
+
+@keyframes landing-header-shadow {
+  from {
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+  to {
+    box-shadow: 0 10px 28px -8px rgba(7, 22, 16, 0.32);
+  }
+}
+
+@keyframes landing-hero-settle {
+  from {
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* How It Works: gliding active-tab underline & layered same-spot directional cross-fade */
+.landing-how-tablist {
+  position: relative;
+}
+
+.landing-how-tab[data-state="active"] {
+  anchor-name: --how-tab-active;
+}
+
+.landing-how-tablist::before {
+  content: "";
+  position: absolute;
+  position-anchor: --how-tab-active;
+  inset-block-end: 0;
+  inset-inline-start: calc(anchor(self-start) + 0.5rem);
+  inset-inline-end: calc(anchor(self-end) + 0.5rem);
+  border-block-end: 3px solid #1B4332;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.dark .landing-how-tablist::before {
+  border-block-end-color: #D8AB54;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-how-tablist::before {
+    transition: inset-inline 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@supports not (position-anchor: --how-tab-active) {
+  .landing-how-tablist::before {
+    content: none;
+  }
+
+  .landing-how-tab[data-state="active"] {
+    border-block-end: 3px solid #1B4332;
+  }
+
+  .dark .landing-how-tab[data-state="active"] {
+    border-block-end-color: #D8AB54;
+  }
+}
+
+.landing-how-panels {
+  position: relative;
+  overflow: hidden;
+  margin-inline: -0.25rem;
+  margin-bottom: -0.5rem;
+}
+
+.landing-how-panel {
+  padding: 0.25rem 0.25rem 0.5rem;
+}
+
+.landing-how-panel[data-state="active"] {
+  position: relative;
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.landing-how-panel[data-state="inactive"] {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .landing-how-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+    margin-inline: 0;
+    margin-bottom: 0;
+  }
+
+  .landing-how-panel {
+    grid-area: 1 / 1;
+    align-self: center;
+    padding: 0;
+  }
+
+  .landing-how-panel[data-state="active"],
+  .landing-how-panel[data-state="inactive"] {
+    position: static;
+    inset-inline: auto;
+    inset-block-start: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-how-panels[data-height-animate="true"] {
+    transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .landing-how-panel[data-state="inactive"] {
+    transition:
+      opacity 0.22s ease-out,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.22s ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .landing-how-panels[data-direction="forward"] .landing-how-panel[data-state="inactive"] {
+    transform: translate3d(-10px, 0, 0);
+  }
+
+  .landing-how-panels[data-direction="backward"] .landing-how-panel[data-state="inactive"] {
+    transform: translate3d(10px, 0, 0);
+  }
+
+  .landing-how-panels[data-switched="true"][data-direction="forward"] .landing-how-panel[data-state="active"] {
+    animation: landing-tab-enter-forward 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .landing-how-panels[data-switched="true"][data-direction="backward"] .landing-how-panel[data-state="active"] {
+    animation: landing-tab-enter-backward 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes landing-tab-enter-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landing-tab-enter-backward {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Tactile micro-interactions */
+.landing-cta-primary {
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.landing-card-hover {
+  transition: border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-cta-primary {
+    transition:
+      background-color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .landing-cta-primary:active {
+    transform: translate3d(0, 0, 0) scale(0.98);
+  }
+
+  .landing-card-hover {
+    transition:
+      border-color 0.24s ease,
+      box-shadow 0.24s ease,
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    .landing-cta-primary:hover {
+      transform: translate3d(0, -1.5px, 0);
+      box-shadow: 0 8px 22px rgba(216, 171, 84, 0.28);
+    }
+
+    .landing-card-hover:hover {
+      transform: translate3d(0, -3px, 0);
+      box-shadow: 0 12px 28px -12px rgba(27, 67, 50, 0.14);
+      border-color: rgba(45, 90, 68, 0.28);
+    }
+
+    .dark .landing-card-hover:hover {
+      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45);
+      border-color: rgba(216, 171, 84, 0.28);
+    }
   }
 }
 

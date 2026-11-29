@@ -900,21 +900,21 @@
     "semantic_hash": ""
   },
   "src/components/landing/final-cta-section.tsx": {
-    "mtime": 1795778197.3425503,
-    "seen": 1795778221.058204,
-    "ast_hash": "17cb8fe007669216d73eae4a7a019820",
+    "mtime": 1795967460.3434913,
+    "seen": 1795967521.415547,
+    "ast_hash": "da7b88a8c15839b7364313d2b93d3f35",
     "semantic_hash": ""
   },
   "src/components/landing/hero-section.tsx": {
-    "mtime": 1795787410.531959,
-    "seen": 1795790924.874681,
-    "ast_hash": "a25a7fc3bd74100be37e930c3214c1a6",
+    "mtime": 1795967412.073573,
+    "seen": 1795967521.4155478,
+    "ast_hash": "4a336384c02a88ebe5637c7773312122",
     "semantic_hash": ""
   },
   "src/components/landing/how-it-works-section.tsx": {
-    "mtime": 1795773435.9179456,
-    "seen": 1795776010.922085,
-    "ast_hash": "ec34024a0133255be8ae76327d58f387",
+    "mtime": 1795967448.1602566,
+    "seen": 1795967521.415549,
+    "ast_hash": "5a0af6486cdd5c4f2a9577903ccecc2a",
     "semantic_hash": ""
   },
   "src/components/landing/landing-data.ts": {
@@ -930,9 +930,9 @@
     "semantic_hash": ""
   },
   "src/components/landing/landing-header.tsx": {
-    "mtime": 1795873007.672922,
-    "seen": 1795873045.5805051,
-    "ast_hash": "2e294739878de0463832ca4c15c64d31",
+    "mtime": 1795967408.3708827,
+    "seen": 1795967521.415551,
+    "ast_hash": "66a30f60280b02c22dff0383aaa0d9f2",
     "semantic_hash": ""
   },
   "src/components/landing/landing-info-dialog.tsx": {
@@ -942,15 +942,15 @@
     "semantic_hash": ""
   },
   "src/components/landing/reviews-section.tsx": {
-    "mtime": 1795773435.9209907,
-    "seen": 1795776010.9220889,
-    "ast_hash": "89a80fa70113f3f98ac4e6f36823c11d",
+    "mtime": 1795967497.6340022,
+    "seen": 1795967521.415553,
+    "ast_hash": "8df92b0d9c40a3d75ad2ac08319d2fb1",
     "semantic_hash": ""
   },
   "src/components/landing/why-section.tsx": {
-    "mtime": 1795773435.921457,
-    "seen": 1795776010.92209,
-    "ast_hash": "23c44a670084a0fd399c90dbaf0b1e8d",
+    "mtime": 1795967497.633491,
+    "seen": 1795967521.415555,
+    "ast_hash": "1be83e7fbac30898b87029d94b0c6275",
     "semantic_hash": ""
   },
   "src/components/ui/carousel.tsx": {
@@ -2697,6 +2697,12 @@
     "mtime": 1795870065.3249438,
     "seen": 1795870082.298076,
     "ast_hash": "382805af198ee64dd7ee6aaab3cd8092",
+    "semantic_hash": ""
+  },
+  "src/components/landing/use-reveal-on-scroll.ts": {
+    "mtime": 1795967497.6339312,
+    "seen": 1795967521.415554,
+    "ast_hash": "0a9769e1e8906e685e9496b968861fb9",
     "semantic_hash": ""
   }
 }

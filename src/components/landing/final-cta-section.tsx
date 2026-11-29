@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { Download, Store } from "lucide-react";
+import type { CSSProperties } from "react";
 import { BrandLogo } from "#/components/brand-logo";
 import { SAMPLE_STORES } from "#/components/landing/landing-data";
+import { useRevealOnScroll } from "#/components/landing/use-reveal-on-scroll";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { ScoreBadge } from "#/components/ui/score-badge";
@@ -14,19 +16,27 @@ export function FinalCtaSection({ isSignedIn }: { isSignedIn: boolean }) {
 		? m.landing_header_cta_signed_in()
 		: m.landing_final_cta_signed_out();
 	const { canInstall, isInstalling, triggerInstall } = usePwaInstall();
+	const { ref: bannerRef, revealState: bannerReveal } = useRevealOnScroll();
 
 	return (
 		<section
 			aria-labelledby="final-cta-heading"
 			className="max-w-6xl mx-auto px-4 md:px-6 pb-16 md:pb-24"
 		>
-			<div className="rounded-3xl md:rounded-[2.5rem] bg-[#1B4332] dark:bg-[#173729] text-[#FBF4E6] shadow-[0_16px_40px_rgba(27,67,50,0.18)] p-6 sm:p-10 md:p-12 lg:p-14">
+			<div
+				ref={bannerRef}
+				data-reveal={bannerReveal}
+				className="landing-reveal landing-reveal-group rounded-3xl md:rounded-[2.5rem] bg-[#1B4332] dark:bg-[#173729] text-[#FBF4E6] shadow-[0_16px_40px_rgba(27,67,50,0.18)] p-6 sm:p-10 md:p-12 lg:p-14"
+			>
 				<div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
 					{/* Overlapping Dual-Phone Mockup */}
 					<div className="lg:col-span-6 order-2 lg:order-1">
 						<div className="flex flex-col sm:flex-row items-center justify-center">
 							{/* Phone 1 (Back-left): Product Page with Marked Additives */}
-							<div className="w-full max-w-60 rounded-[1.85rem] bg-[#0E1612] p-2 border border-[#FCE8C6]/20 shadow-2xl">
+							<div
+								className="landing-reveal-item w-full max-w-60 rounded-[1.85rem] bg-[#0E1612] p-2 border border-[#FCE8C6]/20 shadow-2xl"
+								style={{ "--reveal-delay": "90ms" } as CSSProperties}
+							>
 								<div className="rounded-[1.35rem] bg-background dark:bg-sidebar text-foreground overflow-hidden">
 									<div className="bg-[#1B4332] px-3 py-2 flex items-center justify-between">
 										<BrandLogo surface="dark" size="xs" />
@@ -57,7 +67,10 @@ export function FinalCtaSection({ isSignedIn }: { isSignedIn: boolean }) {
 							</div>
 
 							{/* Phone 2 (Front-right overlapping): Stores Screen */}
-							<div className="w-full max-w-60 mt-4 sm:mt-8 sm:-ml-6 relative z-10 rounded-[1.85rem] bg-[#0E1612] p-2 border border-[#FCE8C6]/25 shadow-2xl">
+							<div
+								className="landing-reveal-item w-full max-w-60 mt-4 sm:mt-8 sm:-ml-6 relative z-10 rounded-[1.85rem] bg-[#0E1612] p-2 border border-[#FCE8C6]/25 shadow-2xl"
+								style={{ "--reveal-delay": "180ms" } as CSSProperties}
+							>
 								<div className="rounded-[1.35rem] bg-background dark:bg-sidebar text-foreground overflow-hidden">
 									<div className="bg-[#1B4332] px-3 py-2 flex items-center justify-between">
 										<span className="text-[10px] font-bold uppercase tracking-wider text-[#FCE8C6]/85">
@@ -110,7 +123,7 @@ export function FinalCtaSection({ isSignedIn }: { isSignedIn: boolean }) {
 							<div className="flex flex-col items-center lg:items-start w-full sm:w-auto">
 								<Button
 									asChild
-									className="w-full sm:w-auto h-auto min-h-13 px-8 py-4 rounded-full bg-[#D8AB54] hover:bg-[#E2BA68] text-[#112A1F] text-base font-extrabold shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
+									className="landing-cta-primary w-full sm:w-auto h-auto min-h-13 px-8 py-4 rounded-full bg-[#D8AB54] hover:bg-[#E2BA68] text-[#112A1F] text-base font-extrabold shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
 								>
 									<Link to={ctaTarget}>{ctaLabel}</Link>
 								</Button>

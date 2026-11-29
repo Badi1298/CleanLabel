@@ -33,20 +33,20 @@ export function HeroSection({
 						<h1
 							id={heroHeadingId}
 							tabIndex={-1}
-							className="display-title text-[2.5rem] sm:text-5xl lg:text-[3.65rem] font-bold tracking-tight leading-[1.04] text-[#FCE8C6] text-balance outline-none"
+							className="landing-hero-title display-title text-[2.5rem] sm:text-5xl lg:text-[3.65rem] font-bold tracking-tight leading-[1.04] text-[#FCE8C6] text-balance outline-none"
 						>
 							<span lang="en">{m.landing_hero_slogan()}</span>
 						</h1>
 
-						<p className="text-base md:text-[17px] text-[#FBF4E6]/88 font-medium leading-relaxed max-w-xl text-pretty">
+						<p className="landing-hero-subtitle text-base md:text-[17px] text-[#FBF4E6]/88 font-medium leading-relaxed max-w-xl text-pretty">
 							{m.landing_hero_subtitle()}
 						</p>
 
-						<div className="pt-1 space-y-3">
+						<div className="landing-hero-cta pt-1 space-y-3">
 							<div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4">
 								<Button
 									asChild
-									className="h-auto min-h-12 px-7 py-3.5 rounded-full bg-[#D8AB54] hover:bg-[#E2BA68] text-[#112A1F] text-sm sm:text-base font-extrabold shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
+									className="landing-cta-primary h-auto min-h-12 px-7 py-3.5 rounded-full bg-[#D8AB54] hover:bg-[#E2BA68] text-[#112A1F] text-sm sm:text-base font-extrabold shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
 								>
 									<Link to={primaryCtaTarget}>{primaryCtaLabel}</Link>
 								</Button>
