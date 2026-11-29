@@ -37,6 +37,7 @@ type DemoState = {
 	phase: DemoPhase;
 	chapterRunKey: number;
 	chapterDurationMs: number;
+	outroRunKey: number;
 };
 
 const PHASE_DURATIONS_MS: Record<DemoPhase, number> = {
@@ -84,6 +85,8 @@ function getNextDemoState(prev: DemoState): DemoState {
 		phase: nextPhase,
 		chapterRunKey: prev.chapterRunKey + 1,
 		chapterDurationMs: nextDuration,
+		outroRunKey:
+			nextPhase === "outro" ? prev.outroRunKey + 1 : prev.outroRunKey,
 	};
 }
 
@@ -120,6 +123,37 @@ function ProductArtwork({
 	);
 }
 
+function StatusBarIndicators({
+	active,
+	className,
+}: {
+	active: boolean;
+	className?: string;
+}) {
+	return (
+		<div
+			data-active={active ? "true" : "false"}
+			className={cn(
+				"hero-demo-status-layer absolute inset-0 px-5 flex items-center justify-between",
+				className,
+			)}
+		>
+			<span className="text-[11px] font-bold tracking-tight">9:41</span>
+			<div className="flex items-center gap-1.5">
+				<div className="flex items-end gap-0.5 h-2.5">
+					<span className="w-0.5 h-1 rounded-full bg-current opacity-85" />
+					<span className="w-0.5 h-1.5 rounded-full bg-current opacity-85" />
+					<span className="w-0.5 h-2 rounded-full bg-current opacity-85" />
+					<span className="w-0.5 h-2.5 rounded-full bg-current opacity-85" />
+				</div>
+				<div className="w-4.5 h-2.5 rounded-[3px] border border-current/70 p-[1.5px] flex items-center">
+					<div className="w-full h-full rounded-[1px] bg-current" />
+				</div>
+			</div>
+		</div>
+	);
+}
+
 /**
  * Interactive, looping miniature PickItWell app walkthrough inside a phone bezel
  * for the landing page hero. Adapts automatically to Locale and Light/Dark theme.
@@ -133,11 +167,15 @@ export function HeroPhoneDemo() {
 		phase: "home-browse",
 		chapterRunKey: 0,
 		chapterDurationMs: CHAPTER_HOME_TOTAL_MS,
+		outroRunKey: 0,
 	});
 	const [isManuallyPaused, setIsManuallyPaused] = useState(false);
 	const [isInView, setIsInView] = useState(true);
 	const [isDocumentHidden, setIsDocumentHidden] = useState(false);
 	const [scrollDistance, setScrollDistance] = useState(320);
+	const [outroSettledRunKey, setOutroSettledRunKey] = useState<number | null>(
+		null,
+	);
 
 	const containerRef = useRef<HTMLElement>(null);
 	const detailViewportRef = useRef<HTMLDivElement>(null);
@@ -154,6 +192,21 @@ export function HeroPhoneDemo() {
 		demoState.phase === "product-top" || demoState.phase === "product-details";
 	const isOutroView = demoState.phase === "outro";
 	const isDarkTopBar = !isProductView;
+	const isOutroOpaque =
+		isOutroView && outroSettledRunKey === demoState.chapterRunKey;
+	const showProductLayer = isProductView || (isOutroView && !isOutroOpaque);
+	const isProductScrolled =
+		demoState.phase === "product-details" || (isOutroView && !isOutroOpaque);
+
+	// Keep App Chrome frozen while Outro fades in, then hide & silently reset behind opaque Outro
+	useEffect(() => {
+		if (!isOutroView) return;
+		const settledKey = demoState.chapterRunKey;
+		const timeoutId = window.setTimeout(() => {
+			setOutroSettledRunKey(settledKey);
+		}, 450);
+		return () => window.clearTimeout(timeoutId);
+	}, [isOutroView, demoState.chapterRunKey]);
 
 	// Sync prefers-reduced-motion preference on client mount and changes
 	useEffect(() => {
@@ -165,6 +218,7 @@ export function HeroPhoneDemo() {
 					phase: "product-top",
 					chapterRunKey: prev.chapterRunKey + 1,
 					chapterDurationMs: PHASE_DURATIONS_MS["product-top"],
+					outroRunKey: prev.outroRunKey,
 				}));
 			}
 		};
@@ -272,6 +326,7 @@ export function HeroPhoneDemo() {
 			phase: targetPhase,
 			chapterRunKey: prev.chapterRunKey + 1,
 			chapterDurationMs: durationMs,
+			outroRunKey: prev.outroRunKey,
 		}));
 	};
 
@@ -286,7 +341,7 @@ export function HeroPhoneDemo() {
 	];
 
 	const navItems = [
-		{ id: "home", label: m.nav_home(), Icon: Home, active: !isProductView },
+		{ id: "home", label: m.nav_home(), Icon: Home, active: !showProductLayer },
 		{ id: "search", label: m.nav_search(), Icon: Search, active: false },
 		{ id: "favs", label: m.nav_favorites(), Icon: Heart, active: false },
 		{ id: "stores", label: m.nav_stores(), Icon: Store, active: false },
@@ -303,200 +358,179 @@ export function HeroPhoneDemo() {
 			</figcaption>
 
 			{/* Phone Hardware Bezel */}
-			<div className="relative w-full rounded-[2.6rem] bg-[#0B120F] p-2.5 shadow-[0_28px_70px_rgba(0,0,0,0.4)] border border-[#FCE8C6]/22">
+			<div className="relative w-full rounded-[2.625rem] bg-[#0B120F] p-2.5 shadow-[0_28px_70px_rgba(0,0,0,0.4)] border border-[#FCE8C6]/22">
 				{/* Decorative App Screen (excluded from AT & tab order; described by figcaption) */}
 				<div
 					aria-hidden="true"
-					className="relative h-[510px] sm:h-[548px] rounded-[2rem] bg-[#FAF8F5] dark:bg-[#0E1612] text-[#1B3328] dark:text-[#EDF2EE] overflow-hidden flex flex-col select-none"
+					className="relative h-[510px] sm:h-[548px] rounded-[1.95rem] bg-[#0B120F] text-[#1B3328] dark:text-[#EDF2EE] overflow-hidden isolate select-none"
 				>
-					{/* Top Phone Status Bar + Dynamic Island */}
+					{/* Layer 1: App Chrome (Home / Product Detail + Bottom Nav) */}
 					<div
+						data-resetting={isOutroOpaque ? "true" : "false"}
 						className={cn(
-							"relative z-30 h-9 px-5 flex items-center justify-between shrink-0 transition-colors duration-300",
-							isDarkTopBar
-								? "bg-[#1B4332] text-[#FCE8C6]"
-								: "bg-[#FDFBF7] dark:bg-[#131F19] text-[#1B3328] dark:text-[#EDF2EE]",
+							"hero-demo-app-chrome absolute inset-0 z-10 flex flex-col",
+							isOutroOpaque && "invisible pointer-events-none",
 						)}
 					>
-						<span className="text-[11px] font-bold tracking-tight">9:41</span>
-						<div className="w-20 h-4.5 rounded-full bg-[#0B120F] shadow-inner" />
-						<div className="flex items-center gap-1.5">
-							<div className="flex items-end gap-0.5 h-2.5">
-								<span className="w-0.5 h-1 rounded-full bg-current opacity-85" />
-								<span className="w-0.5 h-1.5 rounded-full bg-current opacity-85" />
-								<span className="w-0.5 h-2 rounded-full bg-current opacity-85" />
-								<span className="w-0.5 h-2.5 rounded-full bg-current opacity-85" />
-							</div>
-							<div className="w-4.5 h-2.5 rounded-[3px] border border-current/70 p-[1.5px] flex items-center">
-								<div className="w-full h-full rounded-[1px] bg-current" />
-							</div>
-						</div>
-					</div>
-
-					{/* Screen Viewport Stack */}
-					<div className="relative flex-1 min-h-0 overflow-hidden">
-						{/* Scenes 1-3: App Chrome (Home / Product Detail + Bottom Nav) */}
-						<div className="absolute inset-0 flex flex-col">
-							<div className="relative flex-1 min-h-0 overflow-hidden">
-								{/* Scene 1: Miniature Home Browse & Tap */}
-								<div
-									className={cn(
-										"absolute inset-0 flex flex-col bg-[#FAF8F5] dark:bg-[#0E1612] hero-demo-screen-transition",
-										isProductView
-											? "-translate-x-8 opacity-0 pointer-events-none"
-											: "translate-x-0 opacity-100",
-									)}
-								>
-									{/* Botanical Home Hero Header */}
-									<div className="relative bg-[#1B4332] text-[#FBF4E6] px-4 pt-1 pb-3.5 rounded-b-3xl shadow-sm shrink-0">
-										<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,244,230,0.1),transparent_58%)] rounded-b-3xl" />
-										<div className="relative z-10 mb-1 flex items-center">
-											<BrandLogo surface="dark" size="xs" className="h-5" />
-										</div>
-										<p className="relative z-10 text-xl font-extrabold tracking-tight leading-tight text-[#FCE8C6]">
-											{m.home_hero_title_line1()} {m.home_hero_title_line2()}
-										</p>
-										{/* Mock Integrated Search Bar */}
-										<div className="relative z-10 mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] px-3 py-2 shadow-xs">
-											<div className="flex items-center gap-2 min-w-0">
-												<Search className="w-3.5 h-3.5 text-[#2D5A44] dark:text-emerald-400 shrink-0" />
-												<span className="text-[11px] font-medium text-[#5C665E] dark:text-[#9AA89E] truncate">
-													{m.home_search_placeholder()}
-												</span>
-											</div>
-											<SlidersHorizontal className="w-3.5 h-3.5 text-[#5C665E] dark:text-[#9AA89E] shrink-0" />
-										</div>
+						<div className="relative flex-1 min-h-0 overflow-hidden bg-[#FAF8F5] dark:bg-[#0E1612]">
+							{/* Scene 1: Miniature Home Browse & Tap */}
+							<div
+								data-receded={showProductLayer ? "true" : "false"}
+								className={cn(
+									"hero-demo-scene-home absolute inset-0 z-0 flex flex-col bg-[#FAF8F5] dark:bg-[#0E1612]",
+									showProductLayer && "pointer-events-none",
+								)}
+							>
+								{/* Botanical Home Hero Header (extends seamlessly behind transparent status bar) */}
+								<div className="relative bg-[#1B4332] text-[#FBF4E6] px-4 pt-10 pb-3.5 rounded-b-3xl shadow-sm shrink-0">
+									<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,244,230,0.1),transparent_58%)] rounded-b-3xl" />
+									<div className="relative z-10 mb-1 flex items-center">
+										<BrandLogo surface="dark" size="xs" className="h-5" />
 									</div>
-
-									{/* Home Feed Body */}
-									<div className="flex-1 min-h-0 px-3.5 py-2.5 space-y-2.5 overflow-hidden">
-										{/* Quick Categories Strip */}
-										<div className="space-y-1.5">
-											<div className="flex items-baseline justify-between gap-2">
-												<p className="text-[11px] font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]">
-													{m.home_categories_heading()}
-												</p>
-												<span className="text-[10px] font-semibold text-[#2D5A44] dark:text-emerald-400 shrink-0">
-													{m.common_see_all()}
-												</span>
-											</div>
-											<div className="grid grid-cols-4 gap-2">
-												{quickCategories.map((category) => (
-													<div
-														key={category.iconKey}
-														className="flex flex-col items-center gap-1 text-center"
-													>
-														<CategoryIcon
-															iconKey={category.iconKey}
-															loading="eager"
-															className="w-10 h-10 sm:w-11 sm:h-11 drop-shadow-[0_4px_10px_rgba(4,42,32,0.14)]"
-														/>
-														<span className="text-[9px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] line-clamp-1 leading-tight">
-															{category.label}
-														</span>
-													</div>
-												))}
-											</div>
+									<p className="relative z-10 text-xl font-extrabold tracking-tight leading-tight text-[#FCE8C6]">
+										{m.home_hero_title_line1()} {m.home_hero_title_line2()}
+									</p>
+									{/* Mock Integrated Search Bar */}
+									<div className="relative z-10 mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] px-3 py-2 shadow-xs">
+										<div className="flex items-center gap-2 min-w-0">
+											<Search className="w-3.5 h-3.5 text-[#2D5A44] dark:text-emerald-400 shrink-0" />
+											<span className="text-[11px] font-medium text-[#5C665E] dark:text-[#9AA89E] truncate">
+												{m.home_search_placeholder()}
+											</span>
 										</div>
-
-										{/* Recently Added 3-Column Mini ProductCards */}
-										<div className="space-y-1.5">
-											<div className="flex items-baseline justify-between gap-2">
-												<p className="text-[11px] font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]">
-													{m.home_recent_heading()}
-												</p>
-												<span className="text-[10px] font-semibold text-[#2D5A44] dark:text-emerald-400 shrink-0">
-													{m.common_see_all()}
-												</span>
-											</div>
-
-											<div className="grid grid-cols-3 gap-1.5">
-												{homeProducts.map((item) => {
-													const isFeatured = item.id === featuredProduct.id;
-													const isTapped =
-														isFeatured && demoState.phase === "home-tap";
-
-													return (
-														<div
-															key={item.id}
-															className={cn(
-																"relative rounded-xl bg-white dark:bg-[#16221C] border shadow-[0_2px_8px_rgba(27,67,50,0.04)] overflow-hidden flex flex-col transition-transform duration-200",
-																isTapped
-																	? "scale-[0.96] border-[#D8AB54] ring-2 ring-[#D8AB54]/45"
-																	: "border-[#EAE4D7] dark:border-[#24362D]",
-															)}
-														>
-															{/* Translucent Touch Ripple on Tap */}
-															{isTapped && (
-																<span
-																	data-paused={isPaused ? "true" : "false"}
-																	className="hero-demo-tap-ripple absolute left-1/2 top-1/2 -ml-8 -mt-8 w-16 h-16 rounded-full bg-[#D8AB54]/35 dark:bg-[#D8AB54]/30 z-20"
-																/>
-															)}
-
-															{/* Product Photo Frame */}
-															<div className="relative aspect-square w-full bg-[#F5F1E8] dark:bg-[#1A2821] overflow-hidden border-b border-[#F5F1E8] dark:border-[#24362D]/80 flex items-center justify-center">
-																<ProductArtwork
-																	product={item}
-																	iconClassName="w-8 h-8"
-																/>
-																<div className="absolute top-1 left-1 z-10">
-																	<ScoreBadge
-																		score={item.score}
-																		size="sm"
-																		className="h-3.5 drop-shadow-sm"
-																	/>
-																</div>
-																<span className="absolute top-1 right-1 z-10 w-4.5 h-4.5 rounded-full bg-white/90 dark:bg-[#16221C]/90 border border-[#EAE4D7]/80 dark:border-[#2C4035] flex items-center justify-center shadow-2xs">
-																	<Heart
-																		className={cn(
-																			"w-2.5 h-2.5",
-																			item.isFavorited
-																				? "fill-rose-500 text-rose-500"
-																				: "text-[#9AA09A] dark:text-slate-400",
-																		)}
-																	/>
-																</span>
-															</div>
-
-															{/* Card Body */}
-															<div className="p-1.5 flex-1 flex flex-col gap-1">
-																<p className="text-[10px] font-bold text-[#1B3328] dark:text-[#EDF2EE] leading-tight line-clamp-2">
-																	{item.name}
-																</p>
-																<div className="mt-auto flex items-center gap-0.5 min-w-0">
-																	<span className="inline-flex items-center gap-0.5 rounded-full bg-[#F6F3EB] dark:bg-[#1E2C25] border border-[#EAE4D7] dark:border-[#2B3D33] px-1 py-0.5 text-[8px] font-semibold text-[#243B30] dark:text-[#CBE3D4] min-w-0">
-																		<Store className="w-2 h-2 shrink-0 text-[#687069] dark:text-[#9AA89E]" />
-																		<span className="truncate">
-																			{item.stores[0]}
-																		</span>
-																	</span>
-																	{item.stores.length > 2 && (
-																		<span className="inline-flex items-center rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] border border-[#C8DBD0] dark:border-[#2F5442] px-1 py-0.5 text-[8px] font-bold text-[#1B4332] dark:text-[#CBE3D4] shrink-0">
-																			+{item.stores.length - 1}
-																		</span>
-																	)}
-																</div>
-															</div>
-														</div>
-													);
-												})}
-											</div>
-										</div>
+										<SlidersHorizontal className="w-3.5 h-3.5 text-[#5C665E] dark:text-[#9AA89E] shrink-0" />
 									</div>
 								</div>
 
-								{/* Scenes 2-3: Product Detail View + Guided Scroll */}
-								<div
-									className={cn(
-										"absolute inset-0 flex flex-col bg-[#FAF8F5] dark:bg-[#0E1612] hero-demo-screen-transition",
-										isProductView
-											? "translate-x-0 opacity-100"
-											: "translate-x-full opacity-0 pointer-events-none",
-									)}
-								>
-									{/* Sticky Sub-Header matching $productId.tsx */}
-									<div className="shrink-0 h-11 px-3 bg-[#FDFBF7]/95 dark:bg-[#131F19]/95 border-b border-[#EAE4D7] dark:border-[#24362D] flex items-center justify-between gap-2 z-10">
+								{/* Home Feed Body */}
+								<div className="flex-1 min-h-0 px-3.5 py-2.5 space-y-2.5 overflow-hidden">
+									{/* Quick Categories Strip */}
+									<div className="space-y-1.5">
+										<div className="flex items-baseline justify-between gap-2">
+											<p className="text-[11px] font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]">
+												{m.home_categories_heading()}
+											</p>
+											<span className="text-[10px] font-semibold text-[#2D5A44] dark:text-emerald-400 shrink-0">
+												{m.common_see_all()}
+											</span>
+										</div>
+										<div className="grid grid-cols-4 gap-2">
+											{quickCategories.map((category) => (
+												<div
+													key={category.iconKey}
+													className="flex flex-col items-center gap-1 text-center"
+												>
+													<CategoryIcon
+														iconKey={category.iconKey}
+														loading="eager"
+														className="w-10 h-10 sm:w-11 sm:h-11 drop-shadow-[0_4px_10px_rgba(4,42,32,0.14)]"
+													/>
+													<span className="text-[9px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] line-clamp-1 leading-tight">
+														{category.label}
+													</span>
+												</div>
+											))}
+										</div>
+									</div>
+
+									{/* Recently Added 3-Column Mini ProductCards */}
+									<div className="space-y-1.5">
+										<div className="flex items-baseline justify-between gap-2">
+											<p className="text-[11px] font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]">
+												{m.home_recent_heading()}
+											</p>
+											<span className="text-[10px] font-semibold text-[#2D5A44] dark:text-emerald-400 shrink-0">
+												{m.common_see_all()}
+											</span>
+										</div>
+
+										<div className="grid grid-cols-3 gap-1.5">
+											{homeProducts.map((item) => {
+												const isFeatured = item.id === featuredProduct.id;
+												const isTapped =
+													isFeatured && demoState.phase === "home-tap";
+
+												return (
+													<div
+														key={item.id}
+														className={cn(
+															"relative rounded-xl bg-white dark:bg-[#16221C] border shadow-[0_2px_8px_rgba(27,67,50,0.04)] overflow-hidden flex flex-col transition-transform duration-200",
+															isTapped
+																? "scale-[0.96] border-[#D8AB54] ring-2 ring-[#D8AB54]/45"
+																: "border-[#EAE4D7] dark:border-[#24362D]",
+														)}
+													>
+														{/* Translucent Touch Ripple on Tap */}
+														{isTapped && (
+															<span
+																data-paused={isPaused ? "true" : "false"}
+																className="hero-demo-tap-ripple absolute left-1/2 top-1/2 -ml-8 -mt-8 w-16 h-16 rounded-full bg-[#D8AB54]/35 dark:bg-[#D8AB54]/30 z-20"
+															/>
+														)}
+
+														{/* Product Photo Frame */}
+														<div className="relative aspect-square w-full bg-[#F5F1E8] dark:bg-[#1A2821] overflow-hidden border-b border-[#F5F1E8] dark:border-[#24362D]/80 flex items-center justify-center">
+															<ProductArtwork
+																product={item}
+																iconClassName="w-8 h-8"
+															/>
+															<div className="absolute top-1 left-1 z-10">
+																<ScoreBadge
+																	score={item.score}
+																	size="sm"
+																	className="h-3.5 drop-shadow-sm"
+																/>
+															</div>
+															<span className="absolute top-1 right-1 z-10 w-4.5 h-4.5 rounded-full bg-white/90 dark:bg-[#16221C]/90 border border-[#EAE4D7]/80 dark:border-[#2C4035] flex items-center justify-center shadow-2xs">
+																<Heart
+																	className={cn(
+																		"w-2.5 h-2.5",
+																		item.isFavorited
+																			? "fill-rose-500 text-rose-500"
+																			: "text-[#9AA09A] dark:text-slate-400",
+																	)}
+																/>
+															</span>
+														</div>
+
+														{/* Card Body */}
+														<div className="p-1.5 flex-1 flex flex-col gap-1">
+															<p className="text-[10px] font-bold text-[#1B3328] dark:text-[#EDF2EE] leading-tight line-clamp-2">
+																{item.name}
+															</p>
+															<div className="mt-auto flex items-center gap-0.5 min-w-0">
+																<span className="inline-flex items-center gap-0.5 rounded-full bg-[#F6F3EB] dark:bg-[#1E2C25] border border-[#EAE4D7] dark:border-[#2B3D33] px-1 py-0.5 text-[8px] font-semibold text-[#243B30] dark:text-[#CBE3D4] min-w-0">
+																	<Store className="w-2 h-2 shrink-0 text-[#687069] dark:text-[#9AA89E]" />
+																	<span className="truncate">
+																		{item.stores[0]}
+																	</span>
+																</span>
+																{item.stores.length > 2 && (
+																	<span className="inline-flex items-center rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] border border-[#C8DBD0] dark:border-[#2F5442] px-1 py-0.5 text-[8px] font-bold text-[#1B4332] dark:text-[#CBE3D4] shrink-0">
+																		+{item.stores.length - 1}
+																	</span>
+																)}
+															</div>
+														</div>
+													</div>
+												);
+											})}
+										</div>
+									</div>
+								</div>
+							</div>
+
+							{/* Scenes 2-3: Product Detail View + Guided Scroll */}
+							<div
+								data-active={showProductLayer ? "true" : "false"}
+								className={cn(
+									"hero-demo-scene-product absolute inset-0 z-10 flex flex-col bg-[#FAF8F5] dark:bg-[#0E1612]",
+									!showProductLayer && "pointer-events-none",
+								)}
+							>
+								{/* Sticky Sub-Header matching $productId.tsx (opaque, includes status bar safe area) */}
+								<div className="shrink-0 pt-9 bg-[#FDFBF7] dark:bg-[#131F19] border-b border-[#EAE4D7] dark:border-[#24362D] z-10">
+									<div className="h-11 px-3 flex items-center justify-between gap-2">
 										<div className="flex items-center gap-1.5 min-w-0">
 											<span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] text-[10px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] shrink-0">
 												<ArrowLeft className="w-2.5 h-2.5" />
@@ -532,279 +566,289 @@ export function HeroPhoneDemo() {
 											</span>
 										</div>
 									</div>
+								</div>
 
-									{/* Scrollable Product Content Viewport */}
+								{/* Scrollable Product Content Viewport */}
+								<div
+									ref={detailViewportRef}
+									className="relative flex-1 min-h-0 overflow-hidden"
+								>
 									<div
-										ref={detailViewportRef}
-										className="relative flex-1 min-h-0 overflow-hidden"
+										ref={detailTrackRef}
+										style={{
+											transform: isProductScrolled
+												? `translate3d(0, -${scrollDistance}px, 0)`
+												: "translate3d(0, 0, 0)",
+										}}
+										className="hero-demo-scroll-track p-3 space-y-2.5"
 									>
-										<div
-											ref={detailTrackRef}
-											style={{
-												transform:
-													demoState.phase === "product-details"
-														? `translate3d(0, -${scrollDistance}px, 0)`
-														: "translate3d(0, 0, 0)",
-											}}
-											className="hero-demo-scroll-track p-3 space-y-2.5"
-										>
-											{/* Overview Hero Card matching $productId.tsx */}
-											<div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] p-3 space-y-3 shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
-												{/* Large Product Photo Trigger Frame */}
-												<div>
-													<div className="relative h-40 sm:h-44 w-full rounded-xl bg-[#F5F1E8] dark:bg-[#1A2821] border border-[#EAE4D7] dark:border-[#24362D] overflow-hidden flex items-center justify-center">
-														<span className="absolute top-2 left-2 z-10 rounded-full bg-white/90 dark:bg-[#16221C]/90 border border-[#EAE4D7] dark:border-[#2C4035] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#1B3328] dark:text-[#EDF2EE] shadow-2xs">
-															{m.product_photo_front_badge()}
-														</span>
-														<ProductArtwork
-															product={featuredProduct}
-															iconClassName="w-16 h-16"
-														/>
-														<span className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-[#16221C]/90 border border-[#EAE4D7] dark:border-[#2C4035] text-[#1B3328] dark:text-[#CBE3D4] flex items-center justify-center shadow-xs">
-															<ZoomIn className="w-3 h-3" />
-														</span>
-													</div>
-													<p className="mt-1.5 flex items-center justify-center gap-1 text-[10px] font-medium text-[#5C665E] dark:text-[#9AA89E]">
-														<ZoomIn className="w-3 h-3 text-[#2D5A44] dark:text-emerald-400 shrink-0" />
-														<span>{m.product_tap_to_zoom()}</span>
+										{/* Overview Hero Card matching $productId.tsx */}
+										<div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] p-3 space-y-3 shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
+											{/* Large Product Photo Trigger Frame */}
+											<div>
+												<div className="relative h-40 sm:h-44 w-full rounded-xl bg-[#F5F1E8] dark:bg-[#1A2821] border border-[#EAE4D7] dark:border-[#24362D] overflow-hidden flex items-center justify-center">
+													<span className="absolute top-2 left-2 z-10 rounded-full bg-white/90 dark:bg-[#16221C]/90 border border-[#EAE4D7] dark:border-[#2C4035] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#1B3328] dark:text-[#EDF2EE] shadow-2xs">
+														{m.product_photo_front_badge()}
+													</span>
+													<ProductArtwork
+														product={featuredProduct}
+														iconClassName="w-16 h-16"
+													/>
+													<span className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-[#16221C]/90 border border-[#EAE4D7] dark:border-[#2C4035] text-[#1B3328] dark:text-[#CBE3D4] flex items-center justify-center shadow-xs">
+														<ZoomIn className="w-3 h-3" />
+													</span>
+												</div>
+												<p className="mt-1.5 flex items-center justify-center gap-1 text-[10px] font-medium text-[#5C665E] dark:text-[#9AA89E]">
+													<ZoomIn className="w-3 h-3 text-[#2D5A44] dark:text-emerald-400 shrink-0" />
+													<span>{m.product_tap_to_zoom()}</span>
+												</p>
+											</div>
+
+											{/* Gold Score Spotlight */}
+											<div className="rounded-xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/70 to-[#FBF4E6] dark:from-amber-950/50 dark:via-amber-950/30 dark:to-[#16221C] border border-[#F59E0B]/40 dark:border-amber-700/50 p-2.5 space-y-2">
+												<div className="flex items-center gap-1.5 flex-wrap">
+													<ScoreBadge
+														score={featuredProduct.score}
+														size="sm"
+														className="h-4.5"
+													/>
+													<p className="text-[11px] font-extrabold text-[#78350F] dark:text-amber-200 leading-tight">
+														{m.product_tier_gold_title()}
 													</p>
 												</div>
+												<p className="text-[10px] text-[#4A554E] dark:text-[#B8C4BC] leading-snug">
+													{m.product_tier_gold_desc()}
+												</p>
+												<span className="inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-[#16221C]/90 border border-[#EAE4D7] dark:border-[#2C4035] px-2 py-0.5 text-[9px] font-bold text-[#1B3328] dark:text-[#EDF2EE]">
+													<ShieldAlert className="w-2.5 h-2.5 text-[#2D5A44] dark:text-emerald-400 shrink-0" />
+													<span>{featuredProduct.additivesLabel}</span>
+												</span>
+											</div>
 
-												{/* Gold Score Spotlight */}
-												<div className="rounded-xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/70 to-[#FBF4E6] dark:from-amber-950/50 dark:via-amber-950/30 dark:to-[#16221C] border border-[#F59E0B]/40 dark:border-amber-700/50 p-2.5 space-y-2">
-													<div className="flex items-center gap-1.5 flex-wrap">
-														<ScoreBadge
-															score={featuredProduct.score}
-															size="sm"
-															className="h-4.5"
-														/>
-														<p className="text-[11px] font-extrabold text-[#78350F] dark:text-amber-200 leading-tight">
-															{m.product_tier_gold_title()}
+											{/* Brand, Title & Category Pill */}
+											<div className="space-y-1">
+												<p className="text-[10px] font-bold uppercase tracking-wider text-[#2D5A44] dark:text-emerald-400">
+													{featuredProduct.brand}
+												</p>
+												<p className="text-base font-extrabold tracking-tight leading-tight text-[#1B3328] dark:text-[#FBF4E6]">
+													{featuredProduct.name}
+												</p>
+												{featuredProduct.categoryLabel && (
+													<div className="pt-1">
+														<span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EFE6] dark:bg-[#1E2C25] border border-[#EAE4D7] dark:border-[#2B3D33] pl-1 pr-2.5 py-0.5 text-[10px] font-semibold text-[#1B3328] dark:text-[#CBE3D4] max-w-full">
+															<CategoryIcon
+																iconKey={featuredProduct.categoryIconKey}
+																loading="eager"
+																className="w-4 h-4 shrink-0"
+															/>
+															<span className="truncate">
+																{featuredProduct.categoryLabel}
+															</span>
+														</span>
+													</div>
+												)}
+											</div>
+
+											{/* Metadata Grid (Updated Date & Submitted By) */}
+											<div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-[#F0EAE0] dark:border-[#22332A]">
+												<div className="rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#24362D] px-2.5 py-2 flex items-start gap-1.5">
+													<Calendar className="w-3 h-3 text-[#2D5A44] dark:text-emerald-400 shrink-0 mt-0.5" />
+													<div className="min-w-0">
+														<p className="text-[8px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E] truncate">
+															{m.product_last_updated()}
+														</p>
+														<p className="text-[10px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] truncate">
+															{featuredProduct.updatedAt}
 														</p>
 													</div>
-													<p className="text-[10px] text-[#4A554E] dark:text-[#B8C4BC] leading-snug">
-														{m.product_tier_gold_desc()}
-													</p>
-													<span className="inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-[#16221C]/90 border border-[#EAE4D7] dark:border-[#2C4035] px-2 py-0.5 text-[9px] font-bold text-[#1B3328] dark:text-[#EDF2EE]">
-														<ShieldAlert className="w-2.5 h-2.5 text-[#2D5A44] dark:text-emerald-400 shrink-0" />
-														<span>{featuredProduct.additivesLabel}</span>
+												</div>
+												<div className="rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#24362D] px-2.5 py-2 flex items-start gap-1.5">
+													<User className="w-3 h-3 text-[#2D5A44] dark:text-emerald-400 shrink-0 mt-0.5" />
+													<div className="min-w-0">
+														<p className="text-[8px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E] truncate">
+															{m.product_added_by()}
+														</p>
+														<p className="text-[10px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] truncate">
+															{featuredProduct.submittedBy}
+														</p>
+													</div>
+												</div>
+											</div>
+										</div>
+
+										{/* Declared Ingredients Card matching $productId.tsx */}
+										<div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)] overflow-hidden">
+											<div className="p-3 border-b border-[#F0EAE0] dark:border-[#22332A] flex items-center justify-between gap-2">
+												<div className="flex items-start gap-2 min-w-0">
+													<span className="w-7 h-7 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] border border-[#C8DBD0] dark:border-[#2E5440] text-[#1B4332] dark:text-[#CBE3D4] flex items-center justify-center shrink-0">
+														<ShieldAlert className="w-3.5 h-3.5" />
+													</span>
+													<div className="min-w-0">
+														<p className="text-xs font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6] leading-snug">
+															{m.product_declared_ingredients_title()}
+														</p>
+														<p className="text-[10px] text-[#5C665E] dark:text-[#9AA89E] leading-tight">
+															{m.product_declared_ingredients_subtitle()}
+														</p>
+													</div>
+												</div>
+												<span className="inline-flex items-center rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] border border-[#C8DBD0] dark:border-[#2E5440] text-[#1B4332] dark:text-[#CBE3D4] px-2 py-0.5 text-[9px] font-semibold shrink-0">
+													{featuredProduct.additivesLabel}
+												</span>
+											</div>
+
+											<div className="p-3 space-y-2">
+												<p className="text-[9px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E]">
+													{m.product_label_ingredients()}
+												</p>
+												<div className="rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#24362D] p-2.5 text-[11px] leading-relaxed text-[#1B3328] dark:text-[#EDF2EE]">
+													{featuredProduct.ingredients}
+												</div>
+												<p className="text-[10px] text-[#5C665E] dark:text-[#9AA89E]">
+													{m.product_no_additives_marked()}
+												</p>
+												<div className="pt-2 border-t border-[#F0EAE0] dark:border-[#22332A] flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+													<span className="inline-flex items-center gap-1 text-[#5C665E] dark:text-[#9AA89E] font-medium">
+														<Calendar className="w-3 h-3 shrink-0" />
+														<span>
+															{m.product_label_checked_on()}{" "}
+															{featuredProduct.checkedDate}
+														</span>
+													</span>
+													<span className="inline-flex items-center gap-1 font-bold text-[#A67C37] dark:text-[#D4AF6A]">
+														<Flag className="w-3 h-3 shrink-0" />
+														<span>{m.product_report_error()}</span>
 													</span>
 												</div>
+											</div>
+										</div>
 
-												{/* Brand, Title & Category Pill */}
-												<div className="space-y-1">
-													<p className="text-[10px] font-bold uppercase tracking-wider text-[#2D5A44] dark:text-emerald-400">
-														{featuredProduct.brand}
-													</p>
-													<p className="text-base font-extrabold tracking-tight leading-tight text-[#1B3328] dark:text-[#FBF4E6]">
-														{featuredProduct.name}
-													</p>
-													{featuredProduct.categoryLabel && (
-														<div className="pt-1">
-															<span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EFE6] dark:bg-[#1E2C25] border border-[#EAE4D7] dark:border-[#2B3D33] pl-1 pr-2.5 py-0.5 text-[10px] font-semibold text-[#1B3328] dark:text-[#CBE3D4] max-w-full">
-																<CategoryIcon
-																	iconKey={featuredProduct.categoryIconKey}
-																	loading="eager"
-																	className="w-4 h-4 shrink-0"
-																/>
-																<span className="truncate">
-																	{featuredProduct.categoryLabel}
+										{/* Available Stores Card matching $productId.tsx */}
+										<div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)] overflow-hidden">
+											<div className="p-3 border-b border-[#F0EAE0] dark:border-[#22332A] flex items-center justify-between gap-2">
+												<div className="flex items-start gap-2 min-w-0">
+													<span className="w-7 h-7 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] border border-[#C8DBD0] dark:border-[#2E5440] text-[#1B4332] dark:text-[#CBE3D4] flex items-center justify-center shrink-0">
+														<Store className="w-3.5 h-3.5" />
+													</span>
+													<div className="min-w-0">
+														<p className="text-xs font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6] leading-snug">
+															{m.product_available_at()}
+														</p>
+														<p className="text-[10px] text-[#5C665E] dark:text-[#9AA89E] leading-tight">
+															{m.product_stores_spotted_subtitle()}
+														</p>
+													</div>
+												</div>
+												<span className="inline-flex items-center rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] px-2 py-0.5 text-[9px] font-semibold shrink-0">
+													{m.common_stores_count({
+														count: featuredProduct.stores.length,
+													})}
+												</span>
+											</div>
+
+											<div className="p-3 space-y-2">
+												<ul className="space-y-1.5">
+													{featuredProduct.stores.map((store) => (
+														<li
+															key={store}
+															className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#24362D]"
+														>
+															<div className="flex items-center gap-2 min-w-0">
+																<span className="w-5 h-5 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] flex items-center justify-center shrink-0">
+																	<Store className="w-3 h-3" />
 																</span>
-															</span>
-														</div>
-													)}
-												</div>
+																<span className="text-[11px] font-bold text-[#1B3328] dark:text-[#EDF2EE] truncate">
+																	{store}
+																</span>
+															</div>
+															<ChevronRight className="w-3.5 h-3.5 text-[#7D857E] shrink-0" />
+														</li>
+													))}
+												</ul>
 
-												{/* Metadata Grid (Updated Date & Submitted By) */}
-												<div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-[#F0EAE0] dark:border-[#22332A]">
-													<div className="rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#24362D] px-2.5 py-2 flex items-start gap-1.5">
-														<Calendar className="w-3 h-3 text-[#2D5A44] dark:text-emerald-400 shrink-0 mt-0.5" />
-														<div className="min-w-0">
-															<p className="text-[8px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E] truncate">
-																{m.product_last_updated()}
-															</p>
-															<p className="text-[10px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] truncate">
-																{featuredProduct.updatedAt}
-															</p>
-														</div>
-													</div>
-													<div className="rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#24362D] px-2.5 py-2 flex items-start gap-1.5">
-														<User className="w-3 h-3 text-[#2D5A44] dark:text-emerald-400 shrink-0 mt-0.5" />
-														<div className="min-w-0">
-															<p className="text-[8px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E] truncate">
-																{m.product_added_by()}
-															</p>
-															<p className="text-[10px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] truncate">
-																{featuredProduct.submittedBy}
-															</p>
-														</div>
-													</div>
-												</div>
-											</div>
-
-											{/* Declared Ingredients Card matching $productId.tsx */}
-											<div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)] overflow-hidden">
-												<div className="p-3 border-b border-[#F0EAE0] dark:border-[#22332A] flex items-center justify-between gap-2">
-													<div className="flex items-start gap-2 min-w-0">
-														<span className="w-7 h-7 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] border border-[#C8DBD0] dark:border-[#2E5440] text-[#1B4332] dark:text-[#CBE3D4] flex items-center justify-center shrink-0">
-															<ShieldAlert className="w-3.5 h-3.5" />
-														</span>
-														<div className="min-w-0">
-															<p className="text-xs font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6] leading-snug">
-																{m.product_declared_ingredients_title()}
-															</p>
-															<p className="text-[10px] text-[#5C665E] dark:text-[#9AA89E] leading-tight">
-																{m.product_declared_ingredients_subtitle()}
-															</p>
-														</div>
-													</div>
-													<span className="inline-flex items-center rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] border border-[#C8DBD0] dark:border-[#2E5440] text-[#1B4332] dark:text-[#CBE3D4] px-2 py-0.5 text-[9px] font-semibold shrink-0">
-														{featuredProduct.additivesLabel}
-													</span>
-												</div>
-
-												<div className="p-3 space-y-2">
-													<p className="text-[9px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E]">
-														{m.product_label_ingredients()}
-													</p>
-													<div className="rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#24362D] p-2.5 text-[11px] leading-relaxed text-[#1B3328] dark:text-[#EDF2EE]">
-														{featuredProduct.ingredients}
-													</div>
-													<p className="text-[10px] text-[#5C665E] dark:text-[#9AA89E]">
-														{m.product_no_additives_marked()}
-													</p>
-													<div className="pt-2 border-t border-[#F0EAE0] dark:border-[#22332A] flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
-														<span className="inline-flex items-center gap-1 text-[#5C665E] dark:text-[#9AA89E] font-medium">
-															<Calendar className="w-3 h-3 shrink-0" />
-															<span>
-																{m.product_label_checked_on()}{" "}
-																{featuredProduct.checkedDate}
-															</span>
-														</span>
-														<span className="inline-flex items-center gap-1 font-bold text-[#A67C37] dark:text-[#D4AF6A]">
-															<Flag className="w-3 h-3 shrink-0" />
-															<span>{m.product_report_error()}</span>
-														</span>
-													</div>
-												</div>
-											</div>
-
-											{/* Available Stores Card matching $productId.tsx */}
-											<div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)] overflow-hidden">
-												<div className="p-3 border-b border-[#F0EAE0] dark:border-[#22332A] flex items-center justify-between gap-2">
-													<div className="flex items-start gap-2 min-w-0">
-														<span className="w-7 h-7 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] border border-[#C8DBD0] dark:border-[#2E5440] text-[#1B4332] dark:text-[#CBE3D4] flex items-center justify-center shrink-0">
-															<Store className="w-3.5 h-3.5" />
-														</span>
-														<div className="min-w-0">
-															<p className="text-xs font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6] leading-snug">
-																{m.product_available_at()}
-															</p>
-															<p className="text-[10px] text-[#5C665E] dark:text-[#9AA89E] leading-tight">
-																{m.product_stores_spotted_subtitle()}
-															</p>
-														</div>
-													</div>
-													<span className="inline-flex items-center rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] px-2 py-0.5 text-[9px] font-semibold shrink-0">
-														{m.common_stores_count({
-															count: featuredProduct.stores.length,
-														})}
-													</span>
-												</div>
-
-												<div className="p-3 space-y-2">
-													<ul className="space-y-1.5">
-														{featuredProduct.stores.map((store) => (
-															<li
-																key={store}
-																className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#24362D]"
-															>
-																<div className="flex items-center gap-2 min-w-0">
-																	<span className="w-5 h-5 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] flex items-center justify-center shrink-0">
-																		<Store className="w-3 h-3" />
-																	</span>
-																	<span className="text-[11px] font-bold text-[#1B3328] dark:text-[#EDF2EE] truncate">
-																		{store}
-																	</span>
-																</div>
-																<ChevronRight className="w-3.5 h-3.5 text-[#7D857E] shrink-0" />
-															</li>
-														))}
-													</ul>
-
-													<div className="w-full px-2.5 py-2 rounded-xl border border-dashed border-[#2D5A44]/45 dark:border-[#3D6E54] bg-[#E3EDE7]/35 dark:bg-[#1E3A2C]/35 text-[10px] font-bold text-[#1B4332] dark:text-[#CBE3D4] flex items-center justify-center gap-1 text-center">
-														<Plus className="w-3 h-3 shrink-0" />
-														<span>{m.product_report_another_store()}</span>
-													</div>
+												<div className="w-full px-2.5 py-2 rounded-xl border border-dashed border-[#2D5A44]/45 dark:border-[#3D6E54] bg-[#E3EDE7]/35 dark:bg-[#1E3A2C]/35 text-[10px] font-bold text-[#1B4332] dark:text-[#CBE3D4] flex items-center justify-center gap-1 text-center">
+													<Plus className="w-3 h-3 shrink-0" />
+													<span>{m.product_report_another_store()}</span>
 												</div>
 											</div>
 										</div>
 									</div>
 								</div>
 							</div>
-
-							{/* Miniature 5-Tab Mobile Bottom Navigation */}
-							<div className="shrink-0 bg-[#FDFBF7]/95 dark:bg-[#131F19]/95 border-t border-[#EAE4D7] dark:border-[#24362D] px-2 py-1.5 grid grid-cols-5 items-center">
-								{navItems.map(({ id, label, Icon, active }) => (
-									<div
-										key={id}
-										className={cn(
-											"flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg",
-											active
-												? "bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold"
-												: "text-[#687069] dark:text-[#9AA89E]",
-										)}
-									>
-										<Icon
-											className="w-3.5 h-3.5 shrink-0"
-											strokeWidth={active ? 2.25 : 1.85}
-										/>
-										<span className="text-[9px] leading-none tracking-tight truncate max-w-full px-0.5">
-											{label}
-										</span>
-									</div>
-								))}
-							</div>
 						</div>
 
-						{/* Scene 4: Staggered "So, PickItWell" Closing Slide */}
-						<div
-							className={cn(
-								"absolute inset-0 z-20 bg-[#1B4332] text-[#FCE8C6] flex flex-col items-center justify-center px-6 text-center hero-demo-screen-transition",
-								isOutroView
-									? "opacity-100 scale-100"
-									: "opacity-0 scale-105 pointer-events-none",
-							)}
-						>
-							<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,244,230,0.14),transparent_60%)]" />
-							<div
-								key={
-									isOutroView
-										? `outro-${demoState.chapterRunKey}`
-										: "outro-idle"
-								}
-								className="relative z-10 w-full flex flex-col items-center gap-4"
-							>
-								<p
-									lang="en"
-									data-paused={isPaused ? "true" : "false"}
-									className="display-title text-3xl sm:text-[2rem] font-bold tracking-tight text-[#FCE8C6] hero-demo-outro-so"
-								>
-									{m.landing_hero_demo_outro_lead()}
-								</p>
+						{/* Miniature 5-Tab Mobile Bottom Navigation (opaque) */}
+						<div className="shrink-0 bg-[#FDFBF7] dark:bg-[#131F19] border-t border-[#EAE4D7] dark:border-[#24362D] px-2 py-1.5 grid grid-cols-5 items-center">
+							{navItems.map(({ id, label, Icon, active }) => (
 								<div
-									data-paused={isPaused ? "true" : "false"}
-									className="hero-demo-outro-logo flex justify-center w-full"
+									key={id}
+									className={cn(
+										"flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg",
+										active
+											? "bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold"
+											: "text-[#687069] dark:text-[#9AA89E]",
+									)}
 								>
-									<BrandLogo
-										surface="dark"
-										size="md"
-										className="h-24 sm:h-28 w-auto max-w-[82%]"
+									<Icon
+										className="w-3.5 h-3.5 shrink-0"
+										strokeWidth={active ? 2.25 : 1.85}
 									/>
+									<span className="text-[9px] leading-none tracking-tight truncate max-w-full px-0.5">
+										{label}
+									</span>
 								</div>
+							))}
+						</div>
+					</div>
+
+					{/* Layer 2: Scene 4 — Full-bleed Staggered "So, PickItWell" Closing Slide */}
+					<div
+						data-active={isOutroView ? "true" : "false"}
+						className={cn(
+							"hero-demo-scene-outro absolute inset-0 z-20 bg-[#1B4332] text-[#FCE8C6] flex flex-col items-center justify-center px-6 pt-9 text-center",
+							!isOutroView && "pointer-events-none",
+						)}
+					>
+						<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,244,230,0.14),transparent_60%)]" />
+						<div
+							key={`outro-${demoState.outroRunKey}`}
+							className="relative z-10 w-full flex flex-col items-center gap-4"
+						>
+							<p
+								lang="en"
+								data-paused={isPaused ? "true" : "false"}
+								className="display-title text-3xl sm:text-[2rem] font-bold tracking-tight text-[#FCE8C6] hero-demo-outro-so"
+							>
+								{m.landing_hero_demo_outro_lead()}
+							</p>
+							<div
+								data-paused={isPaused ? "true" : "false"}
+								className="hero-demo-outro-logo flex justify-center w-full"
+							>
+								<BrandLogo
+									surface="dark"
+									size="md"
+									className="h-24 sm:h-28 w-auto max-w-[82%]"
+								/>
 							</div>
 						</div>
 					</div>
+
+					{/* Layer 3: Transparent Status Bar + Dynamic Island Overlay */}
+					<div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-9 flex items-center justify-center">
+						<StatusBarIndicators
+							active={isDarkTopBar}
+							className="text-[#FCE8C6]"
+						/>
+						<StatusBarIndicators
+							active={!isDarkTopBar}
+							className="text-[#1B3328] dark:text-[#EDF2EE]"
+						/>
+						<div className="relative z-10 w-20 h-4.5 rounded-full bg-[#0B120F] shadow-inner" />
+					</div>
+
+					{/* Layer 4: Inner Bezel Corner Seal (prevents subpixel corner bleed) */}
+					<div className="pointer-events-none absolute inset-0 z-40 rounded-[1.95rem] shadow-[inset_0_0_0_1.5px_#0B120F]" />
 				</div>
 
 				{/* Accessible Screen Tap/Click Overlay (sibling outside aria-hidden & overflow-hidden) */}
@@ -816,7 +860,7 @@ export function HeroPhoneDemo() {
 							? m.landing_hero_demo_play()
 							: m.landing_hero_demo_pause()
 					}
-					className="absolute inset-2.5 z-40 rounded-[2rem] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FCE8C6]"
+					className="absolute inset-2.5 z-40 rounded-[1.95rem] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FCE8C6]"
 				/>
 			</div>
 

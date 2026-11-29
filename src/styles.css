@@ -380,8 +380,38 @@ dialog::backdrop {
   transform: scaleX(1);
 }
 
-.hero-demo-screen-transition {
+.hero-demo-status-layer {
+  opacity: 0;
   transition: opacity 0.2s ease-out;
+}
+
+.hero-demo-status-layer[data-active="true"] {
+  opacity: 1;
+}
+
+.hero-demo-scene-home {
+  opacity: 1;
+  transform: none;
+}
+
+.hero-demo-scene-product {
+  opacity: 0;
+  transform: none;
+  transition: opacity 0.2s ease-out;
+}
+
+.hero-demo-scene-product[data-active="true"] {
+  opacity: 1;
+}
+
+.hero-demo-scene-outro {
+  opacity: 0;
+  transform: none;
+  transition: opacity 0.2s ease-out;
+}
+
+.hero-demo-scene-outro[data-active="true"] {
+  opacity: 1;
 }
 
 .hero-demo-scroll-track {
@@ -419,15 +449,50 @@ dialog::backdrop {
     animation-play-state: paused;
   }
 
-  .hero-demo-screen-transition {
+  .hero-demo-status-layer {
+    transition: opacity 0.32s ease-out;
+  }
+
+  .hero-demo-scene-home {
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hero-demo-scene-home[data-receded="true"] {
+    transform: translate3d(-2rem, 0, 0);
+  }
+
+  .hero-demo-scene-product {
+    opacity: 1;
+    transform: translate3d(100%, 0, 0);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hero-demo-scene-product[data-active="true"] {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .hero-demo-scene-outro {
+    transform: scale(1.04);
     transition:
       transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
       opacity 0.32s ease-out;
   }
 
+  .hero-demo-scene-outro[data-active="true"] {
+    opacity: 1;
+    transform: scale(1);
+  }
+
   .hero-demo-scroll-track {
     transition: transform 1.6s cubic-bezier(0.32, 0.72, 0, 1);
   }
+}
+
+.hero-demo-app-chrome[data-resetting="true"] .hero-demo-scene-home,
+.hero-demo-app-chrome[data-resetting="true"] .hero-demo-scene-product,
+.hero-demo-app-chrome[data-resetting="true"] .hero-demo-scroll-track {
+  transition: none;
 }
 
 @keyframes hero-demo-outro-rise {
