@@ -4,7 +4,7 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import type { PaginationState } from "@tanstack/react-table";
 import {
@@ -17,22 +17,26 @@ import {
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
-import { ChevronDown, Search } from "lucide-react";
+import {
+	AlertTriangle,
+	ChevronDown,
+	ExternalLink,
+	Loader2,
+	Search,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AddCategoryDialog } from "#/components/AddCategoryDialog";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogTrigger,
-} from "#/components/ui/alert-dialog";
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "#/components/ui/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -41,7 +45,10 @@ import {
 } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
 import { useDebounce } from "#/hooks/use-debounce";
-import { categoriesQueryOptions } from "#/queries/category-queries";
+import {
+	categoriesQueryOptions,
+	categoryDeletionBlockersQueryOptions,
+} from "#/queries/category-queries";
 import {
 	deleteCategory,
 	type getCategories,
@@ -71,9 +78,277 @@ const features = tableFeatures({
 });
 const columnHelper = createColumnHelper<typeof features, CategoryData>();
 
+type DeletingCategoryTarget = {
+	id: string;
+	name: string;
+	parentId: string | null;
+};
+
+type SubcategoryBlocker = {
+	id: string;
+	name: string;
+	iconUrl: string | null;
+	parentId: string | null;
+};
+
+function DeleteCategoryDialog({
+	category,
+	isOpen,
+	onOpenChange,
+	onSuccess,
+	onEditSubcategory,
+}: {
+	category: DeletingCategoryTarget | null;
+	isOpen: boolean;
+	onOpenChange: (open: boolean) => void;
+	onSuccess: () => void;
+	onEditSubcategory: (subcategory: SubcategoryBlocker) => void;
+}) {
+	const queryClient = useQueryClient();
+	const deleteCategoryFn = useServerFn(deleteCategory);
+
+	const {
+		data: blockers,
+		isLoading,
+		isError,
+		error,
+		refetch,
+	} = useQuery(categoryDeletionBlockersQueryOptions(category?.id));
+
+	const deleteMutation = useMutation({
+		mutationFn: (id: string) => deleteCategoryFn({ data: { id } }),
+		onSuccess: () => {
+			toast.success("Category deleted successfully!");
+			queryClient.invalidateQueries({ queryKey: ["categories"] });
+			queryClient.invalidateQueries({
+				queryKey: ["categoryDeletionBlockers"],
+			});
+			queryClient.invalidateQueries({ queryKey: ["activeCategories"] });
+			queryClient.invalidateQueries({ queryKey: ["searchResults"] });
+			queryClient.invalidateQueries({ queryKey: ["homeData"] });
+			queryClient.invalidateQueries({ queryKey: ["allProducts"] });
+			onOpenChange(false);
+			onSuccess();
+		},
+		onError: (err: unknown) => {
+			console.error(err);
+			toast.error(
+				err instanceof Error && err.message
+					? err.message
+					: "Failed to delete category.",
+			);
+		},
+	});
+
+	if (!category) return null;
+
+	const subcategoryCount = blockers?.totalSubcategoryCount ?? 0;
+	const productCount = blockers?.totalProductCount ?? 0;
+	const hasBlockers = subcategoryCount > 0 || productCount > 0;
+	const categoryKind = category.parentId ? "Subcategory" : "Main Category";
+
+	const blockerSummaryParts: string[] = [];
+	if (subcategoryCount > 0) {
+		blockerSummaryParts.push(
+			`${subcategoryCount} attached subcategor${subcategoryCount === 1 ? "y" : "ies"}`,
+		);
+	}
+	if (productCount > 0) {
+		blockerSummaryParts.push(
+			`${productCount} associated product${productCount === 1 ? "" : "s"}`,
+		);
+	}
+
+	return (
+		<Dialog open={isOpen} onOpenChange={onOpenChange}>
+			<DialogContent className="max-w-md sm:max-w-lg">
+				{isLoading ? (
+					<div className="py-8 flex flex-col items-center justify-center gap-3">
+						<Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+						<p className="text-sm text-slate-500">
+							Checking category dependencies...
+						</p>
+					</div>
+				) : isError ? (
+					<>
+						<DialogHeader>
+							<div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-950/50 flex items-center justify-center text-red-600 dark:text-red-400 mb-2">
+								<AlertTriangle className="w-6 h-6" />
+							</div>
+							<DialogTitle className="text-xl">
+								Failed to Check Dependencies
+							</DialogTitle>
+							<DialogDescription className="text-slate-600 dark:text-slate-300 pt-2">
+								{error instanceof Error && error.message
+									? error.message
+									: "Could not verify whether this category has attached Subcategories or associated products."}
+							</DialogDescription>
+						</DialogHeader>
+						<DialogFooter className="mt-4">
+							<Button variant="outline" onClick={() => onOpenChange(false)}>
+								Close
+							</Button>
+							<Button onClick={() => refetch()}>Retry</Button>
+						</DialogFooter>
+					</>
+				) : hasBlockers ? (
+					<>
+						<DialogHeader>
+							<div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 dark:text-amber-400 mb-2">
+								<AlertTriangle className="w-6 h-6" />
+							</div>
+							<DialogTitle className="text-xl">
+								Cannot Delete {categoryKind}
+							</DialogTitle>
+							<DialogDescription className="text-slate-600 dark:text-slate-300 pt-2">
+								<strong>{category.name}</strong> cannot be deleted because it
+								currently has{" "}
+								<strong>{blockerSummaryParts.join(" and ")}</strong>.
+							</DialogDescription>
+						</DialogHeader>
+
+						<div className="my-2 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 rounded-lg text-xs text-amber-800 dark:text-amber-300">
+							Main Categories with Subcategories and Categories with associated
+							products cannot be deleted so no product is left without a
+							category. Reassign or remove these dependencies first:
+						</div>
+
+						{subcategoryCount > 0 && (
+							<div className="space-y-1.5">
+								<p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+									Attached Subcategories ({subcategoryCount})
+								</p>
+								<div className="max-h-44 overflow-y-auto space-y-2 pr-1 border border-slate-200 dark:border-slate-800 rounded-lg p-2 bg-slate-50 dark:bg-slate-900/50">
+									{blockers?.subcategories.map((subcat) => (
+										<div
+											key={subcat.id}
+											className="flex items-center justify-between p-2.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 shadow-xs gap-3"
+										>
+											<p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate min-w-0 flex-1">
+												{subcat.name}
+											</p>
+											<Button
+												type="button"
+												variant="ghost"
+												size="sm"
+												onClick={() => onEditSubcategory(subcat)}
+												className="shrink-0 h-auto px-2.5 py-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+											>
+												Edit
+											</Button>
+										</div>
+									))}
+								</div>
+							</div>
+						)}
+
+						{productCount > 0 && (
+							<div className="space-y-1.5">
+								<div className="flex items-center justify-between gap-2">
+									<p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+										Associated Products ({productCount})
+									</p>
+									{blockers && productCount > blockers.products.length && (
+										<span className="text-xs text-slate-500 dark:text-slate-400">
+											Showing first {blockers.products.length} of {productCount}
+										</span>
+									)}
+								</div>
+								<div className="max-h-56 overflow-y-auto space-y-2 pr-1 border border-slate-200 dark:border-slate-800 rounded-lg p-2 bg-slate-50 dark:bg-slate-900/50">
+									{blockers?.products.map((p) => (
+										<div
+											key={p.id}
+											className="flex items-center justify-between p-2.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 shadow-xs gap-3"
+										>
+											<div className="min-w-0 flex-1">
+												<div className="flex items-center gap-2">
+													<p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+														{p.name}
+													</p>
+													{p.status !== "approved" && (
+														<Badge
+															variant={
+																p.status === "rejected"
+																	? "destructive"
+																	: "secondary"
+															}
+															className="shrink-0 text-[10px] uppercase px-1.5 py-0"
+														>
+															{p.status.replace("_", " ")}
+														</Badge>
+													)}
+												</div>
+												<p className="text-xs text-slate-500 truncate">
+													{p.brand}
+												</p>
+											</div>
+											<Link
+												to="/admin/add-product"
+												search={{ productId: p.id }}
+												target="_blank"
+												className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 px-2.5 py-1.5 rounded-md transition-colors"
+											>
+												Edit <ExternalLink className="w-3 h-3" />
+											</Link>
+										</div>
+									))}
+								</div>
+							</div>
+						)}
+
+						<DialogFooter className="mt-4">
+							<Button
+								variant="outline"
+								onClick={() => onOpenChange(false)}
+								className="w-full sm:w-auto"
+							>
+								Understood
+							</Button>
+						</DialogFooter>
+					</>
+				) : (
+					<>
+						<DialogHeader>
+							<DialogTitle className="text-xl">
+								Are you absolutely sure?
+							</DialogTitle>
+							<DialogDescription className="text-slate-600 dark:text-slate-300 pt-2">
+								This will permanently delete the {categoryKind}{" "}
+								<strong>{category.name}</strong>. No Subcategories or products
+								are attached to it.
+							</DialogDescription>
+						</DialogHeader>
+
+						<DialogFooter className="mt-4">
+							<Button
+								variant="outline"
+								onClick={() => onOpenChange(false)}
+								disabled={deleteMutation.isPending}
+							>
+								Cancel
+							</Button>
+							<Button
+								variant="destructive"
+								onClick={() => deleteMutation.mutate(category.id)}
+								disabled={deleteMutation.isPending}
+							>
+								{deleteMutation.isPending ? "Deleting..." : "Delete Category"}
+							</Button>
+						</DialogFooter>
+					</>
+				)}
+			</DialogContent>
+		</Dialog>
+	);
+}
+
 function RouteComponent() {
 	const [editingCategory, setEditingCategory] = useState<any>(null);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
+	const [deletingCategory, setDeletingCategory] =
+		useState<DeletingCategoryTarget | null>(null);
+	const [returnToDeleteCategory, setReturnToDeleteCategory] =
+		useState<DeletingCategoryTarget | null>(null);
 
 	const [pagination, setPagination] = useState<PaginationState>({
 		pageIndex: 0,
@@ -102,30 +377,9 @@ function RouteComponent() {
 		[pagination, debouncedSearch],
 	);
 
-	const deleteCategoryFn = useServerFn(deleteCategory);
-
 	const { data: result, refetch } = useQuery({
 		...categoriesQueryOptions(queryArgs),
 		placeholderData: keepPreviousData,
-	});
-
-	const queryClient = useQueryClient();
-
-	const deleteMutation = useMutation({
-		mutationFn: (id: string) => deleteCategoryFn({ data: { id } }),
-		onSuccess: () => {
-			toast.success("Category deleted successfully!");
-			queryClient.invalidateQueries({ queryKey: ["categories"] });
-			queryClient.invalidateQueries({ queryKey: ["activeCategories"] });
-			queryClient.invalidateQueries({ queryKey: ["searchResults"] });
-			queryClient.invalidateQueries({ queryKey: ["homeData"] });
-			queryClient.invalidateQueries({ queryKey: ["allProducts"] });
-			refetch();
-		},
-		onError: (error) => {
-			console.error(error);
-			toast.error("Failed to delete category.");
-		},
 	});
 
 	const columns = useMemo(
@@ -143,7 +397,7 @@ function RouteComponent() {
 			}),
 			columnHelper.accessor("parentName", {
 				id: "parentName",
-				header: "Parent Category",
+				header: "Main Category",
 				enableColumnFilter: false,
 				cell: (info) => {
 					const val = info.getValue();
@@ -186,39 +440,25 @@ function RouteComponent() {
 						>
 							Edit
 						</Button>
-						<AlertDialog>
-							<AlertDialogTrigger asChild>
-								<Button
-									variant="ghost"
-									size="sm"
-									className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
-								>
-									Delete
-								</Button>
-							</AlertDialogTrigger>
-							<AlertDialogContent>
-								<AlertDialogHeader>
-									<AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-									<AlertDialogDescription>
-										This action cannot be undone. This will permanently delete
-										the category.
-									</AlertDialogDescription>
-								</AlertDialogHeader>
-								<AlertDialogFooter>
-									<AlertDialogCancel>Cancel</AlertDialogCancel>
-									<AlertDialogAction
-										onClick={() => deleteMutation.mutate(info.row.original.id)}
-									>
-										Delete
-									</AlertDialogAction>
-								</AlertDialogFooter>
-							</AlertDialogContent>
-						</AlertDialog>
+						<Button
+							variant="ghost"
+							size="sm"
+							className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
+							onClick={() =>
+								setDeletingCategory({
+									id: info.row.original.id,
+									name: info.row.original.name,
+									parentId: info.row.original.parentId,
+								})
+							}
+						>
+							Delete
+						</Button>
 					</div>
 				),
 			}),
 		],
-		[deleteMutation.mutate],
+		[],
 	);
 
 	const table = useTable<typeof features, CategoryData>({
@@ -299,11 +539,33 @@ function RouteComponent() {
 						isOpen={isDialogOpen}
 						onOpenChange={(open) => {
 							setIsDialogOpen(open);
-							if (!open) setEditingCategory(null);
+							if (!open) {
+								setEditingCategory(null);
+								if (returnToDeleteCategory) {
+									setDeletingCategory(returnToDeleteCategory);
+									setReturnToDeleteCategory(null);
+								}
+							}
 						}}
+						onSuccess={refetch}
 					/>
 				</div>
 			</div>
+
+			<DeleteCategoryDialog
+				category={deletingCategory}
+				isOpen={!!deletingCategory}
+				onOpenChange={(open) => {
+					if (!open) setDeletingCategory(null);
+				}}
+				onSuccess={refetch}
+				onEditSubcategory={(subcat) => {
+					setReturnToDeleteCategory(deletingCategory);
+					setDeletingCategory(null);
+					setEditingCategory(subcat);
+					setIsDialogOpen(true);
+				}}
+			/>
 
 			<div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
 				<div className="overflow-x-auto">

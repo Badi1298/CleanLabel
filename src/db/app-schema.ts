@@ -37,7 +37,7 @@ export const categories = pgTable("categories", {
 	name: text("name").notNull(),
 	iconUrl: text("icon_url"),
 	parentId: text("parent_id").references((): any => categories.id, {
-		onDelete: "cascade",
+		onDelete: "restrict",
 	}),
 });
 
@@ -166,7 +166,7 @@ export const productCategories = pgTable(
 			.references(() => products.id, { onDelete: "cascade" }),
 		categoryId: text("category_id")
 			.notNull()
-			.references(() => categories.id, { onDelete: "cascade" }),
+			.references(() => categories.id, { onDelete: "restrict" }),
 	},
 	(t) => [primaryKey({ columns: [t.productId, t.categoryId] })],
 );

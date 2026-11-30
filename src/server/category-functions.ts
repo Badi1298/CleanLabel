@@ -1,5 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, count, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	ilike,
+	inArray,
+	isNotNull,
+	or,
+	sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "#/db";
@@ -41,6 +51,7 @@ export const getCategories = createServerFn({
 					iconUrl: categories.iconUrl,
 					parentId: categories.parentId,
 					parentName: parentCategories.name,
+					subcategoryCount: sql<number>`(SELECT count(*)::int FROM "categories" AS child_cat WHERE child_cat."parent_id" = ${categories.id})`,
 				})
 				.from(categories)
 				.leftJoin(
@@ -63,6 +74,34 @@ export const getCategories = createServerFn({
 		};
 	});
 
+async function assertValidMainCategoryParent(
+	parentId: string,
+	editingCategoryId?: string,
+) {
+	if (editingCategoryId && parentId === editingCategoryId) {
+		throw new Error("A category cannot be its own Main Category.");
+	}
+
+	const [parentCategory] = await db
+		.select({
+			id: categories.id,
+			parentId: categories.parentId,
+		})
+		.from(categories)
+		.where(eq(categories.id, parentId))
+		.limit(1);
+
+	if (!parentCategory) {
+		throw new Error("Selected Main Category was not found.");
+	}
+
+	if (parentCategory.parentId !== null) {
+		throw new Error(
+			"A Subcategory cannot be selected as a Main Category. Categories are limited to two levels.",
+		);
+	}
+}
+
 const addCategorySchema = z.object({
 	name: z.string().min(1, "Name is required"),
 	iconUrl: z.string().optional(),
@@ -76,12 +115,17 @@ export const addCategory = createServerFn({
 	.handler(async ({ data }) => {
 		await ensureSession();
 
+		const parentId = data.parentId?.trim() || null;
+		if (parentId) {
+			await assertValidMainCategoryParent(parentId);
+		}
+
 		const [newCategory] = await db
 			.insert(categories)
 			.values({
 				name: data.name,
 				iconUrl: data.iconUrl || undefined,
-				parentId: data.parentId || undefined,
+				parentId: parentId || undefined,
 			})
 			.returning();
 
@@ -120,12 +164,34 @@ export const updateCategory = createServerFn({
 	.handler(async ({ data }) => {
 		await ensureSession();
 
+		const normalizedParentId =
+			data.parentId === undefined
+				? undefined
+				: data.parentId === null
+					? null
+					: data.parentId.trim() || null;
+
+		if (normalizedParentId) {
+			await assertValidMainCategoryParent(normalizedParentId, data.id);
+
+			const [{ childCount }] = await db
+				.select({ childCount: count(categories.id) })
+				.from(categories)
+				.where(eq(categories.parentId, data.id));
+
+			if (childCount > 0) {
+				throw new Error(
+					"Cannot convert a Main Category with attached Subcategories into a Subcategory. Move or delete its Subcategories first.",
+				);
+			}
+		}
+
 		const [updatedCategory] = await db
 			.update(categories)
 			.set({
 				name: data.name,
 				iconUrl: data.iconUrl || undefined,
-				parentId: data.parentId === null ? null : data.parentId || undefined,
+				parentId: normalizedParentId,
 			})
 			.where(eq(categories.id, data.id))
 			.returning();
@@ -205,18 +271,139 @@ export const mapOffTagToCategory = createServerFn({
 		return { success: true, updatedCount: productsToUpdate.length };
 	});
 
+const categoryIdSchema = z.object({
+	id: z.string().min(1),
+});
+
+const CATEGORY_BLOCKER_PRODUCT_PREVIEW_LIMIT = 50;
+
+async function getCategoryDeletionDependencies(
+	categoryId: string,
+	includeProductPreview: boolean,
+) {
+	const [category] = await db
+		.select({
+			id: categories.id,
+			name: categories.name,
+			parentId: categories.parentId,
+		})
+		.from(categories)
+		.where(eq(categories.id, categoryId))
+		.limit(1);
+
+	if (!category) {
+		throw new Error("Category not found");
+	}
+
+	const subcategories = await db
+		.select({
+			id: categories.id,
+			name: categories.name,
+			iconUrl: categories.iconUrl,
+			parentId: categories.parentId,
+		})
+		.from(categories)
+		.where(eq(categories.parentId, categoryId))
+		.orderBy(categories.name);
+
+	const affectedCategoryIds = [categoryId, ...subcategories.map((s) => s.id)];
+
+	const [[productCountRow], previewProducts] = await Promise.all([
+		db
+			.select({
+				totalCount: sql<number>`count(distinct ${products.id})::int`,
+			})
+			.from(products)
+			.innerJoin(
+				productCategories,
+				eq(products.id, productCategories.productId),
+			)
+			.where(inArray(productCategories.categoryId, affectedCategoryIds)),
+		includeProductPreview
+			? db
+					.selectDistinct({
+						id: products.id,
+						name: products.name,
+						brand: products.brand,
+						status: products.status,
+					})
+					.from(products)
+					.innerJoin(
+						productCategories,
+						eq(products.id, productCategories.productId),
+					)
+					.where(inArray(productCategories.categoryId, affectedCategoryIds))
+					.orderBy(products.name, products.id)
+					.limit(CATEGORY_BLOCKER_PRODUCT_PREVIEW_LIMIT)
+			: Promise.resolve([]),
+	]);
+
+	return {
+		category,
+		subcategories,
+		totalSubcategoryCount: subcategories.length,
+		products: previewProducts,
+		totalProductCount: Number(productCountRow?.totalCount ?? 0),
+	};
+}
+
+export const getCategoryDeletionBlockers = createServerFn({
+	method: "GET",
+})
+	.validator((data: z.infer<typeof categoryIdSchema>) =>
+		categoryIdSchema.parse(data),
+	)
+	.handler(async ({ data }) => {
+		await ensureSession();
+		return await getCategoryDeletionDependencies(data.id, true);
+	});
+
 const deleteCategorySchema = z.object({
-	id: z.string(),
+	id: z.string().min(1),
 });
 
 export const deleteCategory = createServerFn({
 	method: "POST",
 })
-	.validator((data: z.infer<typeof deleteCategorySchema>) => data)
+	.validator((data: z.infer<typeof deleteCategorySchema>) =>
+		deleteCategorySchema.parse(data),
+	)
 	.handler(async ({ data }) => {
 		await ensureSession();
 
-		await db.delete(categories).where(eq(categories.id, data.id));
+		const { subcategories, totalProductCount } =
+			await getCategoryDeletionDependencies(data.id, false);
+
+		if (subcategories.length > 0 || totalProductCount > 0) {
+			const blockingParts: string[] = [];
+			if (subcategories.length > 0) {
+				blockingParts.push(
+					`${subcategories.length} attached subcategor${subcategories.length === 1 ? "y" : "ies"}`,
+				);
+			}
+			if (totalProductCount > 0) {
+				blockingParts.push(
+					`${totalProductCount} associated product${totalProductCount === 1 ? "" : "s"}`,
+				);
+			}
+			throw new Error(
+				`Cannot delete category because it has ${blockingParts.join(" and ")}. Reassign or remove them first.`,
+			);
+		}
+
+		try {
+			await db.delete(categories).where(eq(categories.id, data.id));
+		} catch (error: unknown) {
+			const pgCode =
+				(error as { code?: string; cause?: { code?: string } })?.code ??
+				(error as { cause?: { code?: string } })?.cause?.code;
+			if (pgCode === "23503") {
+				throw new Error(
+					"Cannot delete category because it still has attached Subcategories or associated products.",
+				);
+			}
+			throw error;
+		}
 
 		return { success: true };
 	});
