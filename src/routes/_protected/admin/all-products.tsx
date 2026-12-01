@@ -19,8 +19,9 @@ import {
 	useTable,
 } from "@tanstack/react-table";
 import { ChevronDown, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import {
 	AdminDataTable,
 	AdminTablePagination,
@@ -57,24 +58,42 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "#/components/ui/tooltip";
-import { useDebounce } from "#/hooks/use-debounce";
 import { usePersistedColumnVisibility } from "#/hooks/use-persisted-column-visibility";
 import { allProductsQueryOptions } from "#/queries/product-queries";
 import { storesQueryOptions } from "#/queries/store-queries";
 import { deleteProduct, type getAllProducts } from "#/server/product-functions";
 
+const allProductsSearchSchema = z.object({
+	page: z.number().int().min(1).optional().catch(undefined),
+	q: z.string().optional().catch(undefined),
+	status: z
+		.enum(["approved", "pending_review", "rejected"])
+		.optional()
+		.catch(undefined),
+	store: z.string().optional().catch(undefined),
+	additives: z.enum(["unreviewed", "reviewed"]).optional().catch(undefined),
+});
+
 export const Route = createFileRoute("/_protected/admin/all-products")({
 	component: RouteComponent,
-	loader: async ({ context: { queryClient } }) => {
+	validateSearch: allProductsSearchSchema,
+	loaderDeps: ({ search }) => ({
+		page: search.page ?? 1,
+		q: search.q ?? "",
+		status: search.status ?? "all",
+		store: search.store ?? "all",
+		additives: search.additives ?? "all",
+	}),
+	loader: async ({ context: { queryClient }, deps }) => {
 		await Promise.all([
 			queryClient.query({
 				...allProductsQueryOptions({
-					pageIndex: 0,
+					pageIndex: Math.max(0, deps.page - 1),
 					pageSize: 10,
-					globalFilter: "",
-					statusFilter: "all",
-					storeFilter: "all",
-					additivesFilter: "all",
+					globalFilter: deps.q,
+					statusFilter: deps.status,
+					storeFilter: deps.store,
+					additivesFilter: deps.additives,
 				}),
 				staleTime: "static",
 			}),
@@ -104,24 +123,43 @@ const columnHelper = createColumnHelper<typeof features, ProductData>();
 
 function RouteComponent() {
 	const deleteProductFn = useServerFn(deleteProduct);
+	const search = Route.useSearch();
+	const navigate = Route.useNavigate();
 
-	const [pagination, setPagination] = useState<PaginationState>({
-		pageIndex: 0,
-		pageSize: 10,
-	});
-	const [searchInput, setSearchInput] = useState<string>("");
-	const debouncedSearch = useDebounce(searchInput, 1000);
+	const pageSize = 10;
+	const pageIndex = Math.max(0, (search.page ?? 1) - 1);
+	const urlQ = search.q ?? "";
+	const statusFilter = search.status ?? "all";
+	const storeFilter = search.store ?? "all";
+	const additivesFilter = search.additives ?? "all";
 
-	const [prevSearch, setPrevSearch] = useState(debouncedSearch);
-	if (debouncedSearch !== prevSearch) {
-		setPrevSearch(debouncedSearch);
-		setPagination((prev) =>
-			prev.pageIndex !== 0 ? { ...prev, pageIndex: 0 } : prev,
-		);
+	const [searchInput, setSearchInput] = useState(urlQ);
+	const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
+	if (urlQ !== prevUrlQ) {
+		setPrevUrlQ(urlQ);
+		setSearchInput(urlQ);
 	}
-	const [statusFilter, setStatusFilter] = useState<string>("all");
-	const [storeFilter, setStoreFilter] = useState<string>("all");
-	const [additivesFilter, setAdditivesFilter] = useState<string>("all");
+
+	useEffect(() => {
+		if (searchInput === urlQ) return;
+		const timer = setTimeout(() => {
+			navigate({
+				search: (prev) => ({
+					...prev,
+					q: searchInput || undefined,
+					page: undefined,
+				}),
+				replace: true,
+			});
+		}, 1000);
+		return () => clearTimeout(timer);
+	}, [searchInput, urlQ, navigate]);
+
+	const pagination = useMemo<PaginationState>(
+		() => ({ pageIndex, pageSize }),
+		[pageIndex],
+	);
+
 	const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
 		"admin:all-products:columnVisibility",
 	);
@@ -132,20 +170,39 @@ function RouteComponent() {
 
 	const queryArgs = useMemo(
 		() => ({
-			pageIndex: pagination.pageIndex,
-			pageSize: pagination.pageSize,
-			globalFilter: debouncedSearch,
+			pageIndex,
+			pageSize,
+			globalFilter: urlQ,
 			statusFilter,
 			storeFilter,
 			additivesFilter,
 		}),
-		[pagination, debouncedSearch, statusFilter, storeFilter, additivesFilter],
+		[pageIndex, urlQ, statusFilter, storeFilter, additivesFilter],
 	);
 
-	const { data: result, refetch } = useQuery({
+	const {
+		data: result,
+		isPlaceholderData,
+		refetch,
+	} = useQuery({
 		...allProductsQueryOptions(queryArgs),
 		placeholderData: keepPreviousData,
 	});
+
+	useEffect(() => {
+		if (!result || isPlaceholderData) return;
+		const totalPages = Math.max(1, Math.ceil(result.rowCount / pageSize));
+		const currentPage = pageIndex + 1;
+		if (currentPage > totalPages) {
+			navigate({
+				search: (prev) => ({
+					...prev,
+					page: totalPages > 1 ? totalPages : undefined,
+				}),
+				replace: true,
+			});
+		}
+	}, [result, isPlaceholderData, pageIndex, navigate]);
 
 	const { data: storesData } = useQuery(storesQueryOptions());
 
@@ -409,13 +466,24 @@ function RouteComponent() {
 		},
 		state: {
 			pagination,
-			globalFilter: debouncedSearch,
+			globalFilter: urlQ,
 			columnVisibility,
 		},
 		rowCount: result?.rowCount ?? 0,
 		manualPagination: true,
 		manualFiltering: true,
-		onPaginationChange: setPagination,
+		onPaginationChange: (updater) => {
+			const next =
+				typeof updater === "function" ? updater(pagination) : updater;
+			const nextPage = Math.max(1, next.pageIndex + 1);
+			navigate({
+				search: (prev) => ({
+					...prev,
+					page: nextPage > 1 ? nextPage : undefined,
+				}),
+				replace: true,
+			});
+		},
 		onColumnVisibilityChange: setColumnVisibility,
 	});
 
@@ -437,29 +505,43 @@ function RouteComponent() {
 					</div>
 
 					<div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg self-start">
-						{["all", "approved", "pending_review", "rejected"].map((status) => (
-							<Button
-								key={status}
-								variant={statusFilter === status ? "default" : "ghost"}
-								size="sm"
-								onClick={() => {
-									setStatusFilter(status);
-									setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-								}}
-								className="h-7 text-xs px-3 font-medium transition-all cursor-pointer"
-							>
-								{status === "all"
-									? "ALL"
-									: status.replace("_", " ").toUpperCase()}
-							</Button>
-						))}
+						{(["all", "approved", "pending_review", "rejected"] as const).map(
+							(status) => (
+								<Button
+									key={status}
+									variant={statusFilter === status ? "default" : "ghost"}
+									size="sm"
+									onClick={() => {
+										navigate({
+											search: (prev) => ({
+												...prev,
+												status: status === "all" ? undefined : status,
+												page: undefined,
+											}),
+											replace: true,
+										});
+									}}
+									className="h-7 text-xs px-3 font-medium transition-all cursor-pointer"
+								>
+									{status === "all"
+										? "ALL"
+										: status.replace("_", " ").toUpperCase()}
+								</Button>
+							),
+						)}
 					</div>
 
 					<Select
 						value={storeFilter}
 						onValueChange={(val) => {
-							setStoreFilter(val);
-							setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+							navigate({
+								search: (prev) => ({
+									...prev,
+									store: val === "all" ? undefined : val,
+									page: undefined,
+								}),
+								replace: true,
+							});
 						}}
 					>
 						<SelectTrigger className="w-full sm:w-44 h-9 text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
@@ -484,8 +566,17 @@ function RouteComponent() {
 					<Select
 						value={additivesFilter}
 						onValueChange={(val) => {
-							setAdditivesFilter(val);
-							setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+							navigate({
+								search: (prev) => ({
+									...prev,
+									additives:
+										val === "all"
+											? undefined
+											: (val as "unreviewed" | "reviewed"),
+									page: undefined,
+								}),
+								replace: true,
+							});
 						}}
 					>
 						<SelectTrigger

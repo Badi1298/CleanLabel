@@ -207,6 +207,13 @@ export const getAllProducts = createServerFn({
 				.where(whereClause),
 		]);
 
+		if (productRows.length === 0) {
+			return {
+				data: [],
+				rowCount: totalCount,
+			};
+		}
+
 		const fullProducts = await db.query.products.findMany({
 			where: or(...productRows.map((p) => eq(products.id, p.id))),
 			with: {

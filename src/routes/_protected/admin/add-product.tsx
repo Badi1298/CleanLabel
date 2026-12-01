@@ -1,7 +1,13 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	useCanGoBack,
+	useNavigate,
+	useRouter,
+} from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
+	ArrowLeft,
 	PanelLeftClose,
 	PanelLeftOpen,
 	RotateCcw,
@@ -77,7 +83,17 @@ function RouteComponent() {
 	const addProductFn = useServerFn(addProduct);
 	const updateProductFn = useServerFn(updateProduct);
 	const router = useRouter();
+	const canGoBack = useCanGoBack();
+	const navigate = useNavigate();
 	const queryClient = useQueryClient();
+
+	const handleGoBack = () => {
+		if (canGoBack) {
+			router.history.back();
+		} else {
+			navigate({ to: "/admin/all-products" });
+		}
+	};
 
 	const hasFront = Boolean(product?.imageFrontUrl);
 	const hasBack = Boolean(product?.imageBackUrl);
@@ -114,27 +130,41 @@ function RouteComponent() {
 					hasReferencePhotos && showReferencePanel ? "max-w-7xl" : "max-w-5xl",
 				)}
 			>
-				{hasReferencePhotos && (
-					<div className="flex items-center justify-between gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							onClick={() => setShowReferencePanel((prev) => !prev)}
-							className="gap-1.5"
-						>
-							{showReferencePanel ? (
-								<>
-									<PanelLeftClose className="w-4 h-4" aria-hidden="true" />
-									<span>Hide reference photo</span>
-								</>
-							) : (
-								<>
-									<PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
-									<span>Show reference photo</span>
-								</>
-							)}
-						</Button>
+				{(Boolean(productId) || hasReferencePhotos) && (
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						{Boolean(productId) && (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={handleGoBack}
+								className="gap-1.5"
+							>
+								<ArrowLeft className="w-4 h-4" aria-hidden="true" />
+								<span>Back to products</span>
+							</Button>
+						)}
+						{hasReferencePhotos && (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() => setShowReferencePanel((prev) => !prev)}
+								className="gap-1.5"
+							>
+								{showReferencePanel ? (
+									<>
+										<PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+										<span>Hide reference photo</span>
+									</>
+								) : (
+									<>
+										<PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+										<span>Show reference photo</span>
+									</>
+								)}
+							</Button>
+						)}
 					</div>
 				)}
 
@@ -367,7 +397,7 @@ function RouteComponent() {
 											});
 										}
 
-										router.history.back();
+										handleGoBack();
 									} catch (e) {
 										console.error(e);
 										toast.error("Failed to submit product.");
