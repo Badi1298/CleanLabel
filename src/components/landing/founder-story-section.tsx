@@ -62,7 +62,7 @@ export function FounderStorySection() {
 					{actionCards.map((card) => (
 						<Card
 							key={card.id}
-							className="rounded-2xl bg-card border-border p-6 gap-2 shadow-none"
+							className="rounded-2xl bg-[#f7f4ee] border-border p-6 gap-2 shadow-none"
 						>
 							<h4 className="text-lg font-bold text-foreground dark:text-[#FBF4E6]">
 								{card.title}
