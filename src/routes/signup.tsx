@@ -2,12 +2,14 @@ import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import {
 	AuthEmailField,
 	AuthPasswordField,
 	AuthSubmitButton,
 	authValidationLogic,
 	focusFirstInvalidField,
+	sanitizeRedirectPath,
 	useAuthErrorAnnouncer,
 	validateEmail,
 	validatePassword,
@@ -17,11 +19,17 @@ import { authClient } from "#/lib/auth-client";
 import { getLocalizedAuthError } from "#/lib/i18n";
 import { m } from "#/paraglide/messages.js";
 
+const searchSchema = z.object({
+	redirect: z.string().optional(),
+});
+
 export const Route = createFileRoute("/signup")({
+	validateSearch: searchSchema,
 	component: Signup,
 });
 
 function Signup() {
+	const search = Route.useSearch();
 	const formRef = useRef<HTMLFormElement>(null);
 	const { announceError, clearAnnouncement, liveRegion } =
 		useAuthErrorAnnouncer();
@@ -50,7 +58,7 @@ function Signup() {
 				name: value.email.split("@")[0],
 			});
 			if (!error) {
-				window.location.href = "/";
+				window.location.href = sanitizeRedirectPath(search.redirect);
 			} else {
 				toast.error(getLocalizedAuthError(error, m.auth_signup_failed()));
 			}
@@ -66,6 +74,7 @@ function Signup() {
 					{m.auth_signup_has_account()}{" "}
 					<Link
 						to="/login"
+						search={search.redirect ? { redirect: search.redirect } : undefined}
 						className="font-bold text-[#1B4332] dark:text-emerald-300 hover:underline underline-offset-4"
 					>
 						{m.auth_signup_login_link()}

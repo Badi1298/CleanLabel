@@ -86,6 +86,18 @@ function getLatestFieldError(field: AnyFieldApi): string | undefined {
 	return errors.map(String).join(", ");
 }
 
+export function sanitizeRedirectPath(redirect?: string): string {
+	if (
+		typeof redirect === "string" &&
+		redirect.startsWith("/") &&
+		!redirect.startsWith("//") &&
+		!redirect.startsWith("/\\")
+	) {
+		return redirect;
+	}
+	return "/";
+}
+
 export function validateEmail(value: string) {
 	if (!value.trim()) return m.auth_email_required();
 	if (!/^\S+@\S+\.\S+$/.test(value)) return m.auth_email_invalid();

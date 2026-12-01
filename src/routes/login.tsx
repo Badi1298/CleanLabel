@@ -9,6 +9,7 @@ import {
 	AuthSubmitButton,
 	authValidationLogic,
 	focusFirstInvalidField,
+	sanitizeRedirectPath,
 	useAuthErrorAnnouncer,
 	validateEmail,
 	validatePassword,
@@ -50,7 +51,7 @@ function Login() {
 				password: value.password,
 			});
 			if (!error) {
-				window.location.href = search.redirect || "/";
+				window.location.href = sanitizeRedirectPath(search.redirect);
 			} else {
 				toast.error(getLocalizedAuthError(error, m.auth_login_failed()));
 			}
@@ -66,6 +67,7 @@ function Login() {
 					{m.auth_login_no_account()}{" "}
 					<Link
 						to="/signup"
+						search={search.redirect ? { redirect: search.redirect } : undefined}
 						className="font-bold text-[#1B4332] dark:text-emerald-300 hover:underline underline-offset-4"
 					>
 						{m.auth_login_signup_link()}

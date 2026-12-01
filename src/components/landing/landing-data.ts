@@ -7,14 +7,13 @@ import { FacebookIcon, InstagramIcon } from "#/components/ui/social-icons";
 import { formatLocalizedDate } from "#/lib/i18n";
 import { m } from "#/paraglide/messages.js";
 
-export type StepId = "cauta" | "vezi" | "alege";
-export type WhyIconKey = "criterii" | "grupe" | "magazine" | "alegere";
-
 export const LEGAL_LAST_UPDATED_ISO = "2026-11-20";
 // TODO: Replace [x] with client-confirmed number of working days for methodology contestations
 export const METHODOLOGY_REVIEW_SLA_DAYS = "[x]";
 // TODO: Replace [e-mail] with client support email address
 export const SUPPORT_EMAIL = "[e-mail]";
+export const INSTAGRAM_URL =
+	"https://www.instagram.com/pickitwell?obrf=bDU5MWdqY3VjaTE4";
 
 export function getLegalLastUpdatedDate(): string {
 	return formatLocalizedDate(LEGAL_LAST_UPDATED_ISO, {
@@ -39,11 +38,15 @@ export function getHeaderLinks() {
 			label: m.landing_nav_how_it_works(),
 		},
 		{
-			href: "#de-ce-pickitwell",
-			hash: "de-ce-pickitwell",
+			href: "#cum-alegem",
+			hash: "cum-alegem",
+			label: m.landing_nav_how_we_choose(),
+		},
+		{
+			href: "#de-ce",
+			hash: "de-ce",
 			label: m.landing_nav_why(),
 		},
-		{ href: "#recenzii", hash: "recenzii", label: m.landing_nav_reviews() },
 	] as const;
 }
 
@@ -55,8 +58,13 @@ export function getFooterExploreLinks() {
 			label: m.landing_nav_how_it_works(),
 		},
 		{
-			href: "#de-ce-pickitwell",
-			hash: "de-ce-pickitwell",
+			href: "#cum-alegem",
+			hash: "cum-alegem",
+			label: m.landing_nav_how_we_choose(),
+		},
+		{
+			href: "#de-ce",
+			hash: "de-ce",
 			label: m.landing_nav_why(),
 		},
 	] as const;
@@ -156,161 +164,6 @@ export function getHeroDemoData(): {
 	};
 }
 
-export const SAMPLE_STORES = [
-	"Kaufland",
-	"Lidl",
-	"Mega Image",
-	"Carrefour",
-] as const;
-
-export function getCatalogCategories(): Array<{
-	name: string;
-	subcategoriesCount: number;
-	iconKey: CategoryIconKey;
-}> {
-	return [
-		{
-			name: m.landing_cat_cereals(),
-			subcategoriesCount: 4,
-			iconKey: "cereale-paste-panificatie",
-		},
-		{
-			name: m.landing_cat_dairy(),
-			subcategoriesCount: 4,
-			iconKey: "lactate-alternative",
-		},
-		{
-			name: m.landing_cat_sauces(),
-			subcategoriesCount: 4,
-			iconKey: "sosuri-tartinabile",
-		},
-		{
-			name: m.landing_cat_snacks(),
-			subcategoriesCount: 6,
-			iconKey: "gustari-dulciuri",
-		},
-		{
-			name: m.landing_cat_beverages(),
-			subcategoriesCount: 4,
-			iconKey: "bauturi",
-		},
-		{
-			name: m.landing_cat_cooking(),
-			subcategoriesCount: 4,
-			iconKey: "ingrediente-gatit",
-		},
-		{
-			name: m.landing_cat_canned(),
-			subcategoriesCount: 2,
-			iconKey: "conserve-mancaruri-gata",
-		},
-		{
-			name: m.landing_cat_meat(),
-			subcategoriesCount: 2,
-			iconKey: "carne-mezeluri",
-		},
-		{
-			name: m.landing_cat_baby(),
-			subcategoriesCount: 2,
-			iconKey: "alimente-copii",
-		},
-	];
-}
-
-export function getStepItems(): Array<{
-	id: StepId;
-	tabLabel: string;
-	stepTitle: string;
-	description: string;
-	note?: string;
-}> {
-	return [
-		{
-			id: "cauta",
-			tabLabel: m.landing_step1_tab(),
-			stepTitle: m.landing_step1_title(),
-			description: m.landing_step1_description(),
-		},
-		{
-			id: "vezi",
-			tabLabel: m.landing_step2_tab(),
-			stepTitle: m.landing_step2_title(),
-			description: m.landing_step2_description(),
-			note: m.landing_step2_note(),
-		},
-		{
-			id: "alege",
-			tabLabel: m.landing_step3_tab(),
-			stepTitle: m.landing_step3_title(),
-			description: m.landing_step3_description(),
-			note: m.landing_step3_note(),
-		},
-	];
-}
-
-export function getWhyCards(): Array<{
-	id: string;
-	title: string;
-	description: string;
-	iconKey: WhyIconKey;
-	hasMethodologyLink: boolean;
-}> {
-	return [
-		{
-			id: "criterii",
-			title: m.landing_why_card1_title(),
-			description: m.landing_why_card1_desc(),
-			iconKey: "criterii",
-			hasMethodologyLink: true,
-		},
-		{
-			id: "grupe",
-			title: m.landing_why_card2_title(),
-			description: m.landing_why_card2_desc(),
-			iconKey: "grupe",
-			hasMethodologyLink: false,
-		},
-		{
-			id: "magazine",
-			title: m.landing_why_card3_title(),
-			description: m.landing_why_card3_desc(),
-			iconKey: "magazine",
-			hasMethodologyLink: false,
-		},
-		{
-			id: "alegere",
-			title: m.landing_why_card4_title(),
-			description: m.landing_why_card4_desc(),
-			iconKey: "alegere",
-			hasMethodologyLink: false,
-		},
-	];
-}
-
-// TODO: Replace placeholder reviews with real user testimonials from Gabi
-export function getReviews() {
-	return [
-		{
-			id: "elena",
-			name: "Elena",
-			rating: 5,
-			text: m.landing_review1_text(),
-		},
-		{
-			id: "andrei",
-			name: "Andrei",
-			rating: 5,
-			text: m.landing_review2_text(),
-		},
-		{
-			id: "ioana",
-			name: "Ioana",
-			rating: 5,
-			text: m.landing_review3_text(),
-		},
-	] as const;
-}
-
 // TODO: Add WhatsApp community link once URL is provided by client
 export function getSocialLinks(): Array<{
 	id: string;
@@ -322,7 +175,7 @@ export function getSocialLinks(): Array<{
 		{
 			id: "instagram",
 			label: m.landing_social_instagram(),
-			href: "https://www.instagram.com/pickitwell?obrf=bDU5MWdqY3VjaTE4",
+			href: INSTAGRAM_URL,
 			Icon: InstagramIcon,
 		},
 		{
