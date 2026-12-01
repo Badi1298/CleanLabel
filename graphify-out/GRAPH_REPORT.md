@@ -1,7 +1,7 @@
 # Graph Report - CleanLabel  (2026-12-01)
 
 ## Corpus Check
-- 423 files · ~577,041 words
+- 423 files · ~577,042 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 5, .ico 1, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f353f082`
+- Built from commit: `6d3a0ec5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -78,7 +78,7 @@
 - .prompt
 - admin/index.tsx
 - Detailed Guidelines
-- generate-sw.mjs
+- router.tsx
 - Language Model
 - Dark mode
 - How to implement
@@ -87,6 +87,7 @@
 - settings.json
 - Agentic JavaScript Tools
 - Guidelines
+- generate-sw.mjs
 - 0001. Bilingual i18n with Paraglide JS and Cookie-Only Locale Routing
 - Implementation with `<dialog>`
 - How to implement
@@ -303,7 +304,6 @@
 - Accessible generated content
 - Anchor Positioning Tab Underline
 - Platform Controls Dismiss Dialog
-- router.tsx
 - ProductForm.tsx
 - all-products.tsx
 - Use Existing & Official shadcn/ui Components
@@ -572,9 +572,9 @@ Nodes (24): recharts, CardAction(), CardContent(), CardDescription(), CardFooter
 Cohesion: 0.07
 Nodes (29): 1. Data Minimization and Purpose Limitation, 2. Transparency and Trust, 3. Security and Data Handling for Privacy, 4. Third-Party Audits and Mitigations, 5. Privacy-Preserving Headers, 6. Fingerprinting and User-Agent Reduction, 7. Data Rights and User Control, Code Examples: (+21 more)
 
-### Community 66 - "generate-sw.mjs"
-Cohesion: 0.40
-Nodes (3): ref_node_path, workbox-build, clientDist
+### Community 66 - "router.tsx"
+Cohesion: 0.24
+Nodes (8): @tanstack/react-router-ssr-query, getContext(), TanstackQueryProvider(), getRouter(), Register, @tanstack/react-router, Register, routeTree
 
 ### Community 67 - "Language Model"
 Cohesion: 0.20
@@ -607,6 +607,10 @@ Nodes (16): Agentic JavaScript Tools, API Notes, Controlling cross-origin tool e
 ### Community 76 - "Guidelines"
 Cohesion: 0.10
 Nodes (20): Accessibility, Accessible name and initial focus, Backdrop and styling, Choose how it can be dismissed, Choose the overlay type, `closedby` (`dialog-closedby`), Closing, Dialog (+12 more)
+
+### Community 77 - "generate-sw.mjs"
+Cohesion: 0.40
+Nodes (3): ref_node_path, workbox-build, clientDist
 
 ### Community 78 - "0001. Bilingual i18n with Paraglide JS and Cookie-Only Locale Routing"
 Cohesion: 0.33
@@ -1456,10 +1460,6 @@ Nodes (3): Fallback strategies, Persistent Top Layer UI, Reparenting open top-la
 Cohesion: 0.15
 Nodes (10): next-themes, ref_styles_css_url, @tanstack/react-devtools, @tanstack/react-query-devtools, @tanstack/react-router-devtools, NotFound(), Toaster(), TooltipProvider() (+2 more)
 
-### Community 297 - "router.tsx"
-Cohesion: 0.24
-Nodes (8): @tanstack/react-router-ssr-query, getContext(), TanstackQueryProvider(), getRouter(), Register, @tanstack/react-router, Register, routeTree
-
 ### Community 298 - "ProductForm.tsx"
 Cohesion: 0.08
 Nodes (22): cn, AddIngredientDialog(), PhotoFieldValue, PhotoUploadCard(), ProductFormValues, ProductPhotoPreviewDialog(), usePhotoPreviewUrl(), src_components_ui_combobox_combobox (+14 more)
@@ -1494,7 +1494,7 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `cn()` connect `cn` to `all-categories.tsx`, `auth-fields.tsx`, `search-functions.ts`, `admin/add-product.tsx`, `carousel.tsx`, `brand-logo.tsx`, `profile.tsx`, `category-icon.tsx`, `utils.ts`, `additive-highlighting.ts`, `react`, `landing-data.ts`, `ProductForm.tsx`, `lucide-react`, `store-sidebar.tsx`, `all-products.tsx`, `Use Existing & Official shadcn/ui Components`, `Home`, `admin/index.tsx`?**
   _High betweenness centrality (0.011) - this node is a cross-community bridge._
-- **Why does `react` connect `react` to `all-categories.tsx`, `auth-fields.tsx`, `additive-highlighting.ts`, `admin/index.tsx`, `landing-data.ts`, `admin/add-product.tsx`, `package.json`, `router.tsx`, `ProductForm.tsx`, `cn`, `lucide-react`, `store-sidebar.tsx`, `all-products.tsx`, `carousel.tsx`, `all-stores.tsx`, `profile.tsx`, `category-icon.tsx`, `utils.ts`?**
+- **Why does `react` connect `react` to `all-categories.tsx`, `auth-fields.tsx`, `additive-highlighting.ts`, `admin/index.tsx`, `landing-data.ts`, `router.tsx`, `admin/add-product.tsx`, `package.json`, `ProductForm.tsx`, `cn`, `lucide-react`, `store-sidebar.tsx`, `all-products.tsx`, `carousel.tsx`, `all-stores.tsx`, `profile.tsx`, `category-icon.tsx`, `utils.ts`?**
   _High betweenness centrality (0.008) - this node is a cross-community bridge._
 - **Why does `@tanstack/react-start` connect `app-schema.ts` to `all-categories.tsx`, `safe-envs.ts`, `search-functions.ts`, `admin/add-product.tsx`, `routeTree.gen.ts`, `package.json`, `all-products.tsx`, `profile.tsx`, `all-stores.tsx`, `utils.ts`?**
   _High betweenness centrality (0.005) - this node is a cross-community bridge._

@@ -576,32 +576,6 @@
       "source_location": "L18"
     },
     {
-      "id": "src_router_register",
-      "label": "Register",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "register",
-      "source_file": "src/router.tsx",
-      "source_location": "L23"
-    },
-    {
-      "id": "src_routetree_gen_register",
-      "label": "Register",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "register",
-      "source_file": "src/routeTree.gen.ts",
-      "source_location": "L663"
-    },
-    {
       "id": "src_components_productform_photofieldvalue",
       "label": "PhotoFieldValue",
       "_callable": true,
@@ -1380,6 +1354,32 @@
       "norm_label": "tooltipnametype",
       "source_file": "src/components/ui/chart.tsx",
       "source_location": "L10"
+    },
+    {
+      "id": "src_router_register",
+      "label": "Register",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 66,
+      "community_name": "router.tsx",
+      "file_type": "code",
+      "norm_label": "register",
+      "source_file": "src/router.tsx",
+      "source_location": "L23"
+    },
+    {
+      "id": "src_routetree_gen_register",
+      "label": "Register",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 66,
+      "community_name": "router.tsx",
+      "file_type": "code",
+      "norm_label": "register",
+      "source_file": "src/routeTree.gen.ts",
+      "source_location": "L663"
     },
     {
       "id": "src_routetree_gen_fileroutesbyfullpath",
@@ -3827,42 +3827,6 @@
       "source_location": "L82"
     },
     {
-      "id": "src_integrations_tanstack_query_root_provider_getcontext",
-      "label": "getContext()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "getcontext()",
-      "source_file": "src/integrations/tanstack-query/root-provider.tsx",
-      "source_location": "L4"
-    },
-    {
-      "id": "src_integrations_tanstack_query_root_provider_tanstackqueryprovider",
-      "label": "TanstackQueryProvider()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "tanstackqueryprovider()",
-      "source_file": "src/integrations/tanstack-query/root-provider.tsx",
-      "source_location": "L19"
-    },
-    {
-      "id": "src_router_getrouter",
-      "label": "getRouter()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "getrouter()",
-      "source_file": "src/router.tsx",
-      "source_location": "L5"
-    },
-    {
       "id": "src_components_addingredientdialog_addingredientdialog",
       "label": "AddIngredientDialog()",
       "_callable": true,
@@ -6227,16 +6191,40 @@
       "source_location": "L85"
     },
     {
-      "id": "scripts_generate_sw_buildsw",
-      "label": "buildSW()",
+      "id": "src_integrations_tanstack_query_root_provider_getcontext",
+      "label": "getContext()",
       "_callable": true,
       "_origin": "ast",
       "community": 66,
-      "community_name": "generate-sw.mjs",
+      "community_name": "router.tsx",
       "file_type": "code",
-      "norm_label": "buildsw()",
-      "source_file": "scripts/generate-sw.mjs",
-      "source_location": "L7"
+      "norm_label": "getcontext()",
+      "source_file": "src/integrations/tanstack-query/root-provider.tsx",
+      "source_location": "L4"
+    },
+    {
+      "id": "src_integrations_tanstack_query_root_provider_tanstackqueryprovider",
+      "label": "TanstackQueryProvider()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 66,
+      "community_name": "router.tsx",
+      "file_type": "code",
+      "norm_label": "tanstackqueryprovider()",
+      "source_file": "src/integrations/tanstack-query/root-provider.tsx",
+      "source_location": "L19"
+    },
+    {
+      "id": "src_router_getrouter",
+      "label": "getRouter()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 66,
+      "community_name": "router.tsx",
+      "file_type": "code",
+      "norm_label": "getrouter()",
+      "source_file": "src/router.tsx",
+      "source_location": "L5"
     },
     {
       "id": "src_queries_analytics_queries_admindashboardstatsqueryoptions",
@@ -6309,6 +6297,18 @@
       "norm_label": "storesubmissionsadminpage()",
       "source_file": "src/routes/_protected/admin/store-submissions.tsx",
       "source_location": "L80"
+    },
+    {
+      "id": "scripts_generate_sw_buildsw",
+      "label": "buildSW()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "generate-sw.mjs",
+      "file_type": "code",
+      "norm_label": "buildsw()",
+      "source_file": "scripts/generate-sw.mjs",
+      "source_location": "L7"
     },
     {
       "id": "src_components_addcategorydialog",
@@ -41925,61 +41925,6 @@
       "source_location": "L1"
     },
     {
-      "id": "src_integrations_tanstack_query_root_provider",
-      "label": "root-provider.tsx",
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "root-provider.tsx",
-      "source_file": "src/integrations/tanstack-query/root-provider.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "src_router",
-      "label": "router.tsx",
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "router.tsx",
-      "source_file": "src/router.tsx",
-      "source_location": "L1"
-    },
-    {
-      "id": "src_router_tanstack_react_router",
-      "label": "@tanstack/react-router",
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "@tanstack/react-router",
-      "source_file": "src/router.tsx",
-      "source_location": "L22"
-    },
-    {
-      "id": "src_routetree_gen_routetree",
-      "label": "routeTree",
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "code",
-      "norm_label": "routetree",
-      "source_file": "src/routeTree.gen.ts",
-      "source_location": "L656"
-    },
-    {
-      "id": "ref_tanstack_react_router_ssr_query",
-      "label": "@tanstack/react-router-ssr-query",
-      "_origin": "ast",
-      "community": 297,
-      "community_name": "router.tsx",
-      "file_type": "concept",
-      "norm_label": "@tanstack/react-router-ssr-query",
-      "source_file": "package.json",
-      "source_location": "L38"
-    },
-    {
       "id": "src_components_productform",
       "label": "ProductForm.tsx",
       "_origin": "ast",
@@ -48877,37 +48822,59 @@
       "source_location": "L1"
     },
     {
-      "id": "scripts_generate_sw",
-      "label": "generate-sw.mjs",
+      "id": "src_integrations_tanstack_query_root_provider",
+      "label": "root-provider.tsx",
       "_origin": "ast",
       "community": 66,
-      "community_name": "generate-sw.mjs",
+      "community_name": "router.tsx",
       "file_type": "code",
-      "norm_label": "generate-sw.mjs",
-      "source_file": "scripts/generate-sw.mjs",
+      "norm_label": "root-provider.tsx",
+      "source_file": "src/integrations/tanstack-query/root-provider.tsx",
       "source_location": "L1"
     },
     {
-      "id": "scripts_generate_sw_clientdist",
-      "label": "clientDist",
+      "id": "src_router",
+      "label": "router.tsx",
       "_origin": "ast",
       "community": 66,
-      "community_name": "generate-sw.mjs",
+      "community_name": "router.tsx",
       "file_type": "code",
-      "norm_label": "clientdist",
-      "source_file": "scripts/generate-sw.mjs",
-      "source_location": "L5"
+      "norm_label": "router.tsx",
+      "source_file": "src/router.tsx",
+      "source_location": "L1"
     },
     {
-      "id": "ref_workbox_build",
-      "label": "workbox-build",
+      "id": "src_router_tanstack_react_router",
+      "label": "@tanstack/react-router",
       "_origin": "ast",
       "community": 66,
-      "community_name": "generate-sw.mjs",
+      "community_name": "router.tsx",
+      "file_type": "code",
+      "norm_label": "@tanstack/react-router",
+      "source_file": "src/router.tsx",
+      "source_location": "L22"
+    },
+    {
+      "id": "src_routetree_gen_routetree",
+      "label": "routeTree",
+      "_origin": "ast",
+      "community": 66,
+      "community_name": "router.tsx",
+      "file_type": "code",
+      "norm_label": "routetree",
+      "source_file": "src/routeTree.gen.ts",
+      "source_location": "L656"
+    },
+    {
+      "id": "ref_tanstack_react_router_ssr_query",
+      "label": "@tanstack/react-router-ssr-query",
+      "_origin": "ast",
+      "community": 66,
+      "community_name": "router.tsx",
       "file_type": "concept",
-      "norm_label": "workbox-build",
+      "norm_label": "@tanstack/react-router-ssr-query",
       "source_file": "package.json",
-      "source_location": "L87"
+      "source_location": "L38"
     },
     {
       "id": "agents_skills_modern_web_guidance_guides_built_in_ai_prompt_api",
@@ -51339,6 +51306,39 @@
       "norm_label": "rule 3: the overlay is not a dialog",
       "source_file": ".agents/skills/modern-web-guidance/guides/ui-components/dialog.md",
       "source_location": "L72"
+    },
+    {
+      "id": "scripts_generate_sw",
+      "label": "generate-sw.mjs",
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "generate-sw.mjs",
+      "file_type": "code",
+      "norm_label": "generate-sw.mjs",
+      "source_file": "scripts/generate-sw.mjs",
+      "source_location": "L1"
+    },
+    {
+      "id": "scripts_generate_sw_clientdist",
+      "label": "clientDist",
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "generate-sw.mjs",
+      "file_type": "code",
+      "norm_label": "clientdist",
+      "source_file": "scripts/generate-sw.mjs",
+      "source_location": "L5"
+    },
+    {
+      "id": "ref_workbox_build",
+      "label": "workbox-build",
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "generate-sw.mjs",
+      "file_type": "concept",
+      "norm_label": "workbox-build",
+      "source_file": "package.json",
+      "source_location": "L87"
     },
     {
       "id": "docs_adr_0001_i18n_paraglide_cookie_locale",
@@ -56525,7 +56525,7 @@
       "id": "ref_node_path",
       "label": "ref_node_path",
       "_origin": "semantic",
-      "community": 66,
+      "community": 77,
       "community_name": "generate-sw.mjs",
       "external": true,
       "file_type": "concept",
@@ -135494,5 +135494,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "f353f08262cf49b8a62f9541899c3bb200430292"
+  "built_at_commit": "6d3a0ec50c32a4a375fcb793c873dd76d42ca9cb"
 }
