@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1796059317.3008378,
-    "seen": 1796062102.800451,
-    "ast_hash": "3e4339a27af6514c4af47fee97bd0a80",
+    "mtime": 1796127564.0616775,
+    "seen": 1796127590.096695,
+    "ast_hash": "13df5b1820c2445e841167b4f9d2557e",
     "semantic_hash": ""
   },
   "public/registerSW.js": {
@@ -2334,9 +2334,9 @@
     "semantic_hash": ""
   },
   "src/components/categories/category-icon.tsx": {
-    "mtime": 1795425753.857025,
-    "seen": 1795603622.0374231,
-    "ast_hash": "5345f29905ff9cc059ce080ad8da81dd",
+    "mtime": 1796127566.798941,
+    "seen": 1796127590.09671,
+    "ast_hash": "bfec3bfaa2eadb7be3709d0cf2ad656f",
     "semantic_hash": ""
   },
   "src/assets/pickitwell-icons/01-cereale-paste-panificatie.png": {
@@ -2727,6 +2727,12 @@
     "mtime": 1796123022.2612023,
     "seen": 1796123227.396142,
     "ast_hash": "c4d6e21b93392f62fc9903871354b282",
+    "semantic_hash": ""
+  },
+  "scripts/migrate-categories.ts": {
+    "mtime": 1796128961.5514755,
+    "seen": 1796128983.971981,
+    "ast_hash": "981270aef94c230e7cd04b862eff6b7e",
     "semantic_hash": ""
   }
 }

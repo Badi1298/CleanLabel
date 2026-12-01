@@ -40,7 +40,7 @@ type KeywordRule = {
 const TIER_1_RULES: KeywordRule[] = [
 	{
 		key: "alimente-copii",
-		keywords: ["alimente pentru copii", "copii", "bebe", "baby"],
+		keywords: ["alimente pentru copii", "copii", "bebe", "bebelus", "baby"],
 	},
 	{
 		key: "carne-mezeluri",
@@ -144,10 +144,9 @@ const TIER_2_RULES: KeywordRule[] = [
 			"mustar",
 			"dressing",
 			"pesto",
+			"humus",
 			"hummus",
 			"zacusca",
-			"gem",
-			"miere",
 		],
 	},
 	{
@@ -164,6 +163,8 @@ const TIER_2_RULES: KeywordRule[] = [
 			"batoane",
 			"saratele",
 			"covrigei",
+			"gem",
+			"miere",
 		],
 	},
 	{
