@@ -5,11 +5,14 @@ import {
 	CameraIcon,
 	CheckCircle2,
 	Highlighter,
+	Maximize2,
 	Plus,
+	RefreshCw,
 	Sparkles,
+	Trash2,
 	X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AddCategoryDialog } from "#/components/AddCategoryDialog";
 import { AddIngredientDialog } from "#/components/AddIngredientDialog";
@@ -28,6 +31,13 @@ import {
 	ComboboxList,
 	ComboboxValue,
 } from "#/components/ui/combobox";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import {
@@ -38,6 +48,11 @@ import {
 	SelectValue,
 } from "#/components/ui/select";
 import { Textarea } from "#/components/ui/textarea";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "#/components/ui/tooltip";
 import { useImageUploadMutation } from "#/hooks/use-image-upload-mutation";
 import {
 	detectAdditiveCandidates,
@@ -46,6 +61,7 @@ import {
 	normalizeAdditivePhrase,
 	suggestScoreFromAdditivesCount,
 } from "#/lib/additive-highlighting";
+import { cn } from "#/lib/utils";
 
 export type ProductFormValues = {
 	barcode: string;
@@ -57,10 +73,244 @@ export type ProductFormValues = {
 	status: "pending_review" | "approved" | "rejected";
 	rawIngredientsText: string;
 	highlightedAdditives: string[] | null;
-	imageFront: string | File | undefined;
-	imageBack: string | File | undefined;
+	imageFront: string | File | null | undefined;
+	imageBack: string | File | null | undefined;
 	storeIds: string[];
 };
+
+type PhotoFieldValue = string | File | null | undefined;
+
+function usePhotoPreviewUrl(value: PhotoFieldValue) {
+	const [objectUrl, setObjectUrl] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (value instanceof File) {
+			const url = URL.createObjectURL(value);
+			setObjectUrl(url);
+			return () => URL.revokeObjectURL(url);
+		}
+		setObjectUrl(null);
+		return undefined;
+	}, [value]);
+
+	if (value instanceof File) return objectUrl;
+	if (typeof value === "string" && value.length > 0) return value;
+	return null;
+}
+
+function PhotoUploadCard({
+	id,
+	label,
+	emptyPrompt,
+	value,
+	onChange,
+	onPreview,
+	field,
+}: {
+	id: string;
+	label: string;
+	emptyPrompt: string;
+	value: PhotoFieldValue;
+	onChange: (next: File | null) => void;
+	onPreview: () => void;
+	field: any;
+}) {
+	const fileInputRef = useRef<HTMLInputElement>(null);
+	const previewUrl = usePhotoPreviewUrl(value);
+
+	return (
+		<div className="flex flex-col gap-y-2">
+			<Label htmlFor={id} className="flex-col items-start justify-end flex-1">
+				{label}
+			</Label>
+			<div className="flex flex-1 flex-col justify-end">
+				<input
+					ref={fileInputRef}
+					id={id}
+					type="file"
+					accept="image/*"
+					capture="environment"
+					className="sr-only"
+					onChange={(e) => {
+						const file = e.target.files?.[0];
+						if (file) {
+							onChange(file);
+						}
+						e.target.value = "";
+					}}
+				/>
+				{previewUrl ? (
+					<div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
+						<button
+							type="button"
+							onClick={onPreview}
+							aria-label={`Preview full ${label.toLowerCase()}`}
+							className="relative flex h-56 sm:h-64 w-full items-center justify-center bg-[#F5F1E8] dark:bg-[#1A2821] p-3 group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+						>
+							<img
+								src={previewUrl}
+								alt={`${label} preview`}
+								className="max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+							/>
+							<span
+								aria-hidden="true"
+								className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 shadow-xs"
+							>
+								<Maximize2 className="w-3 h-3" />
+								<span>View full</span>
+							</span>
+						</button>
+						<div className="px-3 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 flex flex-wrap items-center justify-between gap-2">
+							<span className="text-xs text-muted-foreground">
+								Full image shown — uploaded without cropping
+							</span>
+							<div className="flex items-center gap-1.5 ml-auto">
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="h-7 px-2 text-xs"
+									onClick={onPreview}
+								>
+									<Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+									<span>Preview</span>
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									className="h-7 px-2.5 text-xs"
+									onClick={() => fileInputRef.current?.click()}
+								>
+									<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+									<span>Change</span>
+								</Button>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											aria-label={`Remove ${label.toLowerCase()}`}
+											className="h-7 w-7 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
+											onClick={() => {
+												if (fileInputRef.current) {
+													fileInputRef.current.value = "";
+												}
+												onChange(null);
+											}}
+										>
+											<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent>Remove photo</TooltipContent>
+								</Tooltip>
+							</div>
+						</div>
+					</div>
+				) : (
+					<button
+						type="button"
+						onClick={() => fileInputRef.current?.click()}
+						className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors min-h-56 sm:min-h-64 w-full"
+					>
+						<CameraIcon className="w-8 h-8 text-slate-400 mb-2" />
+						<span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+							{emptyPrompt}
+						</span>
+					</button>
+				)}
+			</div>
+			<FieldInfo field={field} />
+		</div>
+	);
+}
+
+function ProductPhotoPreviewDialog({
+	side,
+	onSelectSide,
+	onClose,
+	imageFront,
+	imageBack,
+}: {
+	side: "front" | "back" | null;
+	onSelectSide: (side: "front" | "back") => void;
+	onClose: () => void;
+	imageFront: PhotoFieldValue;
+	imageBack: PhotoFieldValue;
+}) {
+	const frontUrl = usePhotoPreviewUrl(imageFront);
+	const backUrl = usePhotoPreviewUrl(imageBack);
+	const hasBoth = Boolean(frontUrl && backUrl);
+	const resolvedSide: "front" | "back" =
+		side === "back" && backUrl ? "back" : frontUrl ? "front" : "back";
+	const activeUrl = resolvedSide === "front" ? frontUrl : backUrl;
+
+	return (
+		<Dialog
+			open={side !== null && Boolean(activeUrl)}
+			onOpenChange={(open) => {
+				if (!open) onClose();
+			}}
+		>
+			<DialogContent className="sm:max-w-3xl max-h-[92vh] flex flex-col gap-3 p-4 sm:p-6">
+				<DialogHeader className="pr-8">
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<div>
+							<DialogTitle>
+								{resolvedSide === "front" ? "Front Photo" : "Back Photo"}
+							</DialogTitle>
+							<DialogDescription>
+								Full uncropped image as it will be uploaded.
+							</DialogDescription>
+						</div>
+						{hasBoth && (
+							<div className="inline-flex items-center gap-1 rounded-lg bg-muted p-1">
+								<button
+									type="button"
+									onClick={() => onSelectSide("front")}
+									className={cn(
+										"px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
+										resolvedSide === "front"
+											? "bg-background text-foreground shadow-2xs"
+											: "text-muted-foreground hover:text-foreground",
+									)}
+								>
+									Front
+								</button>
+								<button
+									type="button"
+									onClick={() => onSelectSide("back")}
+									className={cn(
+										"px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
+										resolvedSide === "back"
+											? "bg-background text-foreground shadow-2xs"
+											: "text-muted-foreground hover:text-foreground",
+									)}
+								>
+									Back
+								</button>
+							</div>
+						)}
+					</div>
+				</DialogHeader>
+				{activeUrl && (
+					<div className="rounded-xl bg-[#F5F1E8] dark:bg-[#1A2821] border border-border p-3 flex items-center justify-center overflow-hidden min-h-60">
+						<img
+							src={activeUrl}
+							alt={
+								resolvedSide === "front"
+									? "Front photo full preview"
+									: "Back photo full preview"
+							}
+							className="max-h-[75vh] max-w-full w-auto h-auto object-contain"
+						/>
+					</div>
+				)}
+			</DialogContent>
+		</Dialog>
+	);
+}
 
 function FieldInfo({ field }: { field: any }) {
 	const hasError =
@@ -107,6 +357,7 @@ export function ProductForm({
 	const [showFullForm, setShowFullForm] = useState(isAdmin);
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const [selectedLabelText, setSelectedLabelText] = useState("");
+	const [previewSide, setPreviewSide] = useState<"front" | "back" | null>(null);
 
 	const updateSelectionFromTextarea = () => {
 		const el = textareaRef.current;
@@ -132,8 +383,8 @@ export function ProductForm({
 			status: defaultValues?.status || "pending_review",
 			rawIngredientsText: defaultValues?.rawIngredientsText || "",
 			highlightedAdditives: defaultValues?.highlightedAdditives ?? null,
-			imageFront: defaultValues?.imageFront,
-			imageBack: defaultValues?.imageBack,
+			imageFront: defaultValues?.imageFront as PhotoFieldValue,
+			imageBack: defaultValues?.imageBack as PhotoFieldValue,
 			storeIds: defaultValues?.storeIds || [],
 		},
 		onSubmit: async ({ value }) => {
@@ -141,10 +392,18 @@ export function ProductForm({
 				return;
 			}
 
-			let imageFrontUrl =
-				typeof value.imageFront === "string" ? value.imageFront : undefined;
-			let imageBackUrl =
-				typeof value.imageBack === "string" ? value.imageBack : undefined;
+			let imageFrontUrl: string | null | undefined =
+				value.imageFront === null
+					? null
+					: typeof value.imageFront === "string"
+						? value.imageFront
+						: undefined;
+			let imageBackUrl: string | null | undefined =
+				value.imageBack === null
+					? null
+					: typeof value.imageBack === "string"
+						? value.imageBack
+						: undefined;
 
 			if (value.imageFront instanceof File) {
 				imageFrontUrl = await imageUploadMutation.mutateAsync({
@@ -182,115 +441,48 @@ export function ProductForm({
 					<form.Field
 						name="imageFront"
 						children={(field) => (
-							<div className="flex flex-col gap-y-2">
-								<Label
-									htmlFor="imageFront"
-									className="flex-col items-start justify-end flex-1"
-								>
-									Front Photo
-								</Label>
-								<div className="flex flex-1 flex-col justify-end">
-									<div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors relative overflow-hidden group min-h-40">
-										<Input
-											id="imageFront"
-											type="file"
-											accept="image/*"
-											capture="environment"
-											className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-											onChange={(e) => {
-												if (e.target.files?.[0]) {
-													field.handleChange(e.target.files[0]);
-												}
-											}}
-										/>
-										{field.state.value ? (
-											<div className="absolute inset-0">
-												<img
-													src={
-														field.state.value instanceof File
-															? URL.createObjectURL(field.state.value)
-															: (field.state.value as string)
-													}
-													alt="Front preview"
-													className="w-full h-full object-cover opacity-80 group-hover:opacity-50 transition-opacity"
-												/>
-												<div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-													<span className="text-white font-medium drop-shadow-md">
-														Change Photo
-													</span>
-												</div>
-											</div>
-										) : (
-											<>
-												<CameraIcon className="w-8 h-8 text-slate-400 mb-2" />
-												<span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-													Take a photo of the front
-												</span>
-											</>
-										)}
-									</div>
-								</div>
-								<FieldInfo field={field} />
-							</div>
+							<PhotoUploadCard
+								id="imageFront"
+								label="Front Photo"
+								emptyPrompt="Take a photo of the front"
+								value={field.state.value}
+								onChange={(next) => field.handleChange(next)}
+								onPreview={() => setPreviewSide("front")}
+								field={field}
+							/>
 						)}
 					/>
 
 					<form.Field
 						name="imageBack"
 						children={(field) => (
-							<div className="flex flex-col gap-y-2">
-								<Label
-									htmlFor="imageBack"
-									className="flex-col items-start justify-end flex-1"
-								>
-									Back Photo (Ingredients & Barcode)
-								</Label>
-								<div className="flex flex-1 flex-col justify-end">
-									<div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors relative overflow-hidden group min-h-40">
-										<Input
-											id="imageBack"
-											type="file"
-											accept="image/*"
-											capture="environment"
-											className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-											onChange={(e) => {
-												if (e.target.files?.[0]) {
-													field.handleChange(e.target.files[0]);
-												}
-											}}
-										/>
-										{field.state.value ? (
-											<div className="absolute inset-0">
-												<img
-													src={
-														field.state.value instanceof File
-															? URL.createObjectURL(field.state.value)
-															: (field.state.value as string)
-													}
-													alt="Back preview"
-													className="w-full h-full object-cover opacity-80 group-hover:opacity-50 transition-opacity"
-												/>
-												<div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-													<span className="text-white font-medium drop-shadow-md">
-														Change Photo
-													</span>
-												</div>
-											</div>
-										) : (
-											<>
-												<CameraIcon className="w-8 h-8 text-slate-400 mb-2" />
-												<span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-													Take a photo of the back
-												</span>
-											</>
-										)}
-									</div>
-								</div>
-								<FieldInfo field={field} />
-							</div>
+							<PhotoUploadCard
+								id="imageBack"
+								label="Back Photo (Ingredients & Barcode)"
+								emptyPrompt="Take a photo of the back"
+								value={field.state.value}
+								onChange={(next) => field.handleChange(next)}
+								onPreview={() => setPreviewSide("back")}
+								field={field}
+							/>
 						)}
 					/>
 				</div>
+				<form.Subscribe
+					selector={(state) => [
+						state.values.imageFront,
+						state.values.imageBack,
+					]}
+					children={([imageFront, imageBack]) => (
+						<ProductPhotoPreviewDialog
+							side={previewSide}
+							onSelectSide={setPreviewSide}
+							onClose={() => setPreviewSide(null)}
+							imageFront={imageFront}
+							imageBack={imageBack}
+						/>
+					)}
+				/>
 			</div>
 
 			{!isAdmin && !showFullForm && (

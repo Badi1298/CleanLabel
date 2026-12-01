@@ -49,7 +49,10 @@ export const Route = createFileRoute("/_protected/admin/")({
 		meta: [{ title: "Dashboard | PickItWell Admin" }],
 	}),
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(adminDashboardStatsQueryOptions());
+		await queryClient.query({
+			...adminDashboardStatsQueryOptions(),
+			staleTime: "static",
+		});
 	},
 	component: AdminDashboardPage,
 });

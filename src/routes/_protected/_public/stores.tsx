@@ -82,9 +82,10 @@ export const Route = createFileRoute("/_protected/_public/stores")({
 		score,
 	}),
 	loader: async ({ context: { queryClient }, deps }) => {
-		const storesPromise = queryClient.ensureQueryData(
-			storesQueryOptions({ score: deps.score }),
-		);
+		const storesPromise = queryClient.query({
+			...storesQueryOptions({ score: deps.score }),
+			staleTime: "static",
+		});
 
 		if (!deps.storeId) {
 			await storesPromise;
@@ -96,17 +97,21 @@ export const Route = createFileRoute("/_protected/_public/stores")({
 
 		await Promise.all([
 			storesPromise,
-			queryClient.ensureQueryData(categoriesQueryOptions()),
-			queryClient.ensureQueryData(
-				activeCategoriesQueryOptions({
+			queryClient.query({
+				...categoriesQueryOptions(),
+				staleTime: "static",
+			}),
+			queryClient.query({
+				...activeCategoriesQueryOptions({
 					q: deps.q,
 					storeId: deps.storeId,
 					score: deps.score,
 				}),
-			),
+				staleTime: "static",
+			}),
 			hasCategoryFilter
-				? queryClient.ensureInfiniteQueryData(
-						infiniteSearchQueryOptions({
+				? queryClient.infiniteQuery({
+						...infiniteSearchQueryOptions({
 							q: deps.q,
 							storeId: deps.storeId,
 							categoryId: deps.categoryId,
@@ -116,15 +121,17 @@ export const Route = createFileRoute("/_protected/_public/stores")({
 							score: deps.score,
 							pageSize: CATEGORY_PAGE_SIZE,
 						}),
-					)
-				: queryClient.ensureQueryData(
-						searchCategorySectionsQueryOptions({
+						staleTime: "static",
+					})
+				: queryClient.query({
+						...searchCategorySectionsQueryOptions({
 							q: deps.q,
 							storeId: deps.storeId,
 							score: deps.score,
 							limitPerCategory: CATEGORY_PREVIEW_LIMIT,
 						}),
-					),
+						staleTime: "static",
+					}),
 		]);
 	},
 	component: StoresPage,

@@ -13,3 +13,4 @@ todos.json
 graphify-out/cost.json
 graphify-out/cache/
 src/paraglide
+scripts/category-migration-map*.json

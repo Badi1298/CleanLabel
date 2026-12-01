@@ -1,9 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import {
+	columnPinningFeature,
+	columnSizingFeature,
+	createColumnHelper,
+	tableFeatures,
+	useTable,
+} from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AddIngredientDialog } from "#/components/AddIngredientDialog";
+import {
+	AdminDataTable,
+	DeleteIconButton,
+} from "#/components/admin/AdminDataTable";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -13,28 +24,52 @@ import {
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
-	AlertDialogTrigger,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "#/components/ui/tooltip";
 import { ingredientsQueryOptions } from "#/queries/ingredient-queries";
-import { deleteIngredient } from "#/server/ingredient-functions";
+import {
+	deleteIngredient,
+	type getIngredients,
+} from "#/server/ingredient-functions";
 
 export const Route = createFileRoute("/_protected/admin/all-ingredients")({
 	component: RouteComponent,
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(
-			ingredientsQueryOptions({
+		await queryClient.query({
+			...ingredientsQueryOptions({
 				pageIndex: 0,
 				pageSize: 1000,
 				globalFilter: "",
 			}),
-		);
+			staleTime: "static",
+		});
 	},
 });
+
+type IngredientData = NonNullable<
+	Awaited<ReturnType<typeof getIngredients>>["data"]
+>[0];
+
+const EMPTY_INGREDIENTS: IngredientData[] = [];
+
+const features = tableFeatures({
+	columnPinningFeature,
+	columnSizingFeature,
+});
+const columnHelper = createColumnHelper<typeof features, IngredientData>();
 
 function RouteComponent() {
 	const [isOpen, setIsOpen] = useState(false);
 	const [editingIngredient, setEditingIngredient] = useState<any>(null);
+	const [deletingIngredient, setDeletingIngredient] = useState<{
+		id: string;
+		name: string;
+	} | null>(null);
 	const deleteIngredientFn = useServerFn(deleteIngredient);
 
 	const { data: ingredientsData, refetch } = useQuery(
@@ -51,6 +86,7 @@ function RouteComponent() {
 		mutationFn: (id: string) => deleteIngredientFn({ data: { id } }),
 		onSuccess: () => {
 			toast.success("Ingredient deleted successfully!");
+			setDeletingIngredient(null);
 			queryClient.invalidateQueries({ queryKey: ["ingredients"] });
 			queryClient.invalidateQueries({ queryKey: ["searchResults"] });
 			queryClient.invalidateQueries({ queryKey: ["allProducts"] });
@@ -63,8 +99,80 @@ function RouteComponent() {
 		},
 	});
 
+	const columns = useMemo(
+		() => [
+			columnHelper.accessor("name", {
+				id: "name",
+				header: "Name",
+				cell: (info) => (
+					<span className="font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
+						{info.getValue()}
+					</span>
+				),
+			}),
+			columnHelper.accessor("description", {
+				id: "description",
+				header: "Description",
+				cell: (info) => {
+					const desc = info.getValue();
+					if (!desc) return <span className="text-slate-400">-</span>;
+					return (
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<span className="block max-w-xs sm:max-w-md truncate text-slate-600 dark:text-slate-300">
+									{desc}
+								</span>
+							</TooltipTrigger>
+							<TooltipContent className="max-w-sm">{desc}</TooltipContent>
+						</Tooltip>
+					);
+				},
+			}),
+			columnHelper.display({
+				id: "actions",
+				size: 104,
+				header: () => <div className="text-right">Actions</div>,
+				cell: (info) => (
+					<div className="flex justify-end items-center gap-1 whitespace-nowrap">
+						<Button
+							variant="ghost"
+							size="sm"
+							className="h-8 px-2.5"
+							onClick={() => {
+								setEditingIngredient(info.row.original);
+								setIsOpen(true);
+							}}
+						>
+							Edit
+						</Button>
+						<DeleteIconButton
+							label="Delete ingredient"
+							onClick={() =>
+								setDeletingIngredient({
+									id: info.row.original.id,
+									name: info.row.original.name,
+								})
+							}
+						/>
+					</div>
+				),
+			}),
+		],
+		[],
+	);
+
+	const table = useTable<typeof features, IngredientData>({
+		features,
+		data: ingredientsData?.data ?? EMPTY_INGREDIENTS,
+		columns: columns as any,
+		initialState: {
+			columnPinning: { start: [], end: ["actions"] },
+		},
+		getRowId: (row) => row.id,
+	});
+
 	return (
-		<div className="min-w-0 w-full p-4 md:p-8 max-w-6xl mx-auto">
+		<div className="min-w-0 w-full p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			<div className="flex justify-between items-center mb-6">
 				<h1 className="text-2xl font-bold">Ingredients</h1>
 				<AddIngredientDialog
@@ -83,77 +191,44 @@ function RouteComponent() {
 				/>
 			</div>
 
-			<div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-				<div className="overflow-x-auto">
-					<table className="w-full min-w-150 text-sm text-left">
-						<thead className="bg-slate-50 dark:bg-slate-800">
-							<tr>
-								<th className="px-6 py-4 font-medium">Name</th>
-								<th className="px-6 py-4 font-medium">Description</th>
-								<th className="px-6 py-4 font-medium text-right">Actions</th>
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-							{ingredientsData?.data.map((ingredient) => (
-								<tr key={ingredient.id}>
-									<td className="px-6 py-4 whitespace-nowrap">
-										{ingredient.name}
-									</td>
-									<td className="px-6 py-4 truncate max-w-50 whitespace-nowrap">
-										{ingredient.description || "-"}
-									</td>
-									<td className="px-6 py-4 text-right">
-										<div className="flex justify-end items-center gap-2">
-											<Button
-												variant="ghost"
-												size="sm"
-												onClick={() => {
-													setEditingIngredient(ingredient);
-													setIsOpen(true);
-												}}
-											>
-												Edit
-											</Button>
-											<AlertDialog>
-												<AlertDialogTrigger asChild>
-													<Button
-														variant="ghost"
-														size="sm"
-														className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
-													>
-														Delete
-													</Button>
-												</AlertDialogTrigger>
-												<AlertDialogContent>
-													<AlertDialogHeader>
-														<AlertDialogTitle>
-															Are you absolutely sure?
-														</AlertDialogTitle>
-														<AlertDialogDescription>
-															This action cannot be undone. This will
-															permanently delete the ingredient.
-														</AlertDialogDescription>
-													</AlertDialogHeader>
-													<AlertDialogFooter>
-														<AlertDialogCancel>Cancel</AlertDialogCancel>
-														<AlertDialogAction
-															onClick={() =>
-																deleteMutation.mutate(ingredient.id)
-															}
-														>
-															Delete
-														</AlertDialogAction>
-													</AlertDialogFooter>
-												</AlertDialogContent>
-											</AlertDialog>
-										</div>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
-			</div>
+			<AdminDataTable table={table} emptyMessage="No ingredients found." />
+
+			<AlertDialog
+				open={!!deletingIngredient}
+				onOpenChange={(open) => {
+					if (!open) setDeletingIngredient(null);
+				}}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+						<AlertDialogDescription>
+							This action cannot be undone. This will permanently delete{" "}
+							{deletingIngredient ? (
+								<strong>{deletingIngredient.name}</strong>
+							) : (
+								"the ingredient"
+							)}
+							.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel disabled={deleteMutation.isPending}>
+							Cancel
+						</AlertDialogCancel>
+						<AlertDialogAction
+							disabled={deleteMutation.isPending}
+							onClick={() => {
+								if (deletingIngredient) {
+									deleteMutation.mutate(deletingIngredient.id);
+								}
+							}}
+						>
+							{deleteMutation.isPending ? "Deleting..." : "Delete"}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</div>
 	);
 }

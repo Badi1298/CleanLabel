@@ -27,7 +27,7 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/signup")({
 	validateSearch: searchSchema,
 	beforeLoad: async ({ context, search }) => {
-		const session = await context.queryClient.fetchQuery(sessionQueryOptions());
+		const session = await context.queryClient.query(sessionQueryOptions());
 		if (session) {
 			throw redirect({
 				href: sanitizeRedirectPath(search.redirect),

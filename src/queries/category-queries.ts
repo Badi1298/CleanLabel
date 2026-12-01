@@ -10,6 +10,14 @@ type CategoryQueryArgs = {
 	pageIndex: number;
 	pageSize: number;
 	globalFilter?: string;
+	kind?: "all" | "main" | "subcategory";
+	parentId?: string;
+};
+
+type UnmappedTagQueryArgs = {
+	pageIndex: number;
+	pageSize: number;
+	globalFilter?: string;
 };
 
 export const categoriesQueryOptions = (args: CategoryQueryArgs) =>
@@ -38,7 +46,7 @@ export const categoryDeletionBlockersQueryOptions = (
 		refetchOnWindowFocus: true,
 	});
 
-export const unmappedTagsQueryOptions = (args: CategoryQueryArgs) =>
+export const unmappedTagsQueryOptions = (args: UnmappedTagQueryArgs) =>
 	queryOptions({
 		queryKey: ["unmappedTags", args],
 		queryFn: () => getUnmappedTags({ data: args }),

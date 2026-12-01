@@ -15,7 +15,10 @@ export const Route = createFileRoute("/_protected/_public/add-product")({
 	component: AddProductRoute,
 	validateSearch: (search) => searchSchema.parse(search),
 	loader: async ({ context: { queryClient } }) =>
-		await queryClient.ensureQueryData(categoriesQueryOptions()),
+		await queryClient.query({
+			...categoriesQueryOptions(),
+			staleTime: "static",
+		}),
 });
 
 function AddProductRoute() {

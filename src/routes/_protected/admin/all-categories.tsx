@@ -9,9 +9,10 @@ import { useServerFn } from "@tanstack/react-start";
 import type { PaginationState } from "@tanstack/react-table";
 import {
 	columnFilteringFeature,
+	columnPinningFeature,
+	columnSizingFeature,
 	columnVisibilityFeature,
 	createColumnHelper,
-	flexRender,
 	globalFilteringFeature,
 	rowPaginationFeature,
 	tableFeatures,
@@ -24,9 +25,15 @@ import {
 	Loader2,
 	Search,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { AddCategoryDialog } from "#/components/AddCategoryDialog";
+import {
+	AdminDataTable,
+	AdminTablePagination,
+	DeleteIconButton,
+} from "#/components/admin/AdminDataTable";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import {
@@ -44,7 +51,16 @@ import {
 	DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "#/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { useDebounce } from "#/hooks/use-debounce";
+import { usePersistedColumnVisibility } from "#/hooks/use-persisted-column-visibility";
 import {
 	categoriesQueryOptions,
 	categoryDeletionBlockersQueryOptions,
@@ -54,26 +70,66 @@ import {
 	type getCategories,
 } from "#/server/category-functions";
 
+const allCategoriesSearchSchema = z.object({
+	tab: z.enum(["main", "subcategories"]).optional().catch(undefined),
+	mainCategoryId: z.string().optional().catch(undefined),
+});
+
 export const Route = createFileRoute("/_protected/admin/all-categories")({
 	component: RouteComponent,
-	loader: async ({ context: { queryClient } }) =>
-		await queryClient.ensureQueryData(
-			categoriesQueryOptions({
-				pageIndex: 0,
-				pageSize: 10,
-				globalFilter: "",
+	validateSearch: allCategoriesSearchSchema,
+	loaderDeps: ({ search }) => {
+		const tab = search.tab ?? "main";
+		return {
+			tab,
+			mainCategoryId:
+				tab === "subcategories" ? search.mainCategoryId : undefined,
+		};
+	},
+	loader: async ({ context: { queryClient }, deps }) => {
+		const promises: Array<Promise<unknown>> = [
+			queryClient.query({
+				...categoriesQueryOptions({
+					pageIndex: 0,
+					pageSize: 10,
+					globalFilter: "",
+					kind: deps.tab === "subcategories" ? "subcategory" : "main",
+					parentId: deps.mainCategoryId,
+				}),
+				staleTime: "static",
 			}),
-		),
+		];
+
+		if (deps.tab === "subcategories") {
+			promises.push(
+				queryClient.query({
+					...categoriesQueryOptions({
+						pageIndex: 0,
+						pageSize: 1000,
+						globalFilter: "",
+						kind: "main",
+					}),
+					staleTime: "static",
+				}),
+			);
+		}
+
+		await Promise.all(promises);
+	},
 });
 
 type CategoryData = NonNullable<
 	Awaited<ReturnType<typeof getCategories>>["data"]
 >[0];
 
+const EMPTY_CATEGORIES: CategoryData[] = [];
+
 const features = tableFeatures({
 	columnFilteringFeature,
 	globalFilteringFeature,
 	columnVisibilityFeature,
+	columnPinningFeature,
+	columnSizingFeature,
 	rowPaginationFeature,
 });
 const columnHelper = createColumnHelper<typeof features, CategoryData>();
@@ -343,6 +399,12 @@ function DeleteCategoryDialog({
 }
 
 function RouteComponent() {
+	const { tab, mainCategoryId } = Route.useSearch();
+	const activeTab = tab ?? "main";
+	const activeMainCategoryId =
+		activeTab === "subcategories" ? mainCategoryId : undefined;
+	const navigate = Route.useNavigate();
+
 	const [editingCategory, setEditingCategory] = useState<any>(null);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [deletingCategory, setDeletingCategory] =
@@ -356,25 +418,85 @@ function RouteComponent() {
 	});
 	const [searchInput, setSearchInput] = useState<string>("");
 	const debouncedSearch = useDebounce(searchInput, 1000);
+	const effectiveSearch = searchInput === "" ? "" : debouncedSearch;
 
-	const [prevSearch, setPrevSearch] = useState(debouncedSearch);
-	if (debouncedSearch !== prevSearch) {
-		setPrevSearch(debouncedSearch);
+	const [prevTab, setPrevTab] = useState(activeTab);
+	const [prevMainCategoryId, setPrevMainCategoryId] =
+		useState(activeMainCategoryId);
+	const [prevSearch, setPrevSearch] = useState(effectiveSearch);
+
+	if (activeTab !== prevTab) {
+		setPrevTab(activeTab);
+		setSearchInput("");
 		setPagination((prev) =>
 			prev.pageIndex !== 0 ? { ...prev, pageIndex: 0 } : prev,
 		);
 	}
-	const [columnVisibility, setColumnVisibility] = useState<
-		Record<string, boolean>
-	>({});
+	if (activeMainCategoryId !== prevMainCategoryId) {
+		setPrevMainCategoryId(activeMainCategoryId);
+		setPagination((prev) =>
+			prev.pageIndex !== 0 ? { ...prev, pageIndex: 0 } : prev,
+		);
+	}
+	if (effectiveSearch !== prevSearch) {
+		setPrevSearch(effectiveSearch);
+		setPagination((prev) =>
+			prev.pageIndex !== 0 ? { ...prev, pageIndex: 0 } : prev,
+		);
+	}
+
+	const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
+		"admin:all-categories:columnVisibility",
+		{ iconUrl: false },
+	);
+
+	const handleTabChange = useCallback(
+		(nextTab: "main" | "subcategories", nextMainCategoryId?: string) => {
+			setSearchInput("");
+			setPagination((prev) =>
+				prev.pageIndex !== 0 ? { ...prev, pageIndex: 0 } : prev,
+			);
+			navigate({
+				search:
+					nextTab === "subcategories"
+						? {
+								tab: "subcategories",
+								...(nextMainCategoryId
+									? { mainCategoryId: nextMainCategoryId }
+									: {}),
+							}
+						: {},
+			});
+		},
+		[navigate],
+	);
+
+	const handleMainCategoryFilterChange = useCallback(
+		(value: string) => {
+			setPagination((prev) =>
+				prev.pageIndex !== 0 ? { ...prev, pageIndex: 0 } : prev,
+			);
+			navigate({
+				search: {
+					tab: "subcategories",
+					...(value !== "all" ? { mainCategoryId: value } : {}),
+				},
+			});
+		},
+		[navigate],
+	);
 
 	const queryArgs = useMemo(
 		() => ({
 			pageIndex: pagination.pageIndex,
 			pageSize: pagination.pageSize,
-			globalFilter: debouncedSearch,
+			globalFilter: effectiveSearch,
+			kind: (activeTab === "subcategories" ? "subcategory" : "main") as
+				| "main"
+				| "subcategory",
+			parentId: activeMainCategoryId,
 		}),
-		[pagination, debouncedSearch],
+		[pagination, effectiveSearch, activeTab, activeMainCategoryId],
 	);
 
 	const { data: result, refetch } = useQuery({
@@ -382,92 +504,127 @@ function RouteComponent() {
 		placeholderData: keepPreviousData,
 	});
 
-	const columns = useMemo(
-		() => [
-			columnHelper.accessor("name", {
-				id: "name",
-				header: "Name",
-				enableColumnFilter: false,
-				enableHiding: false,
-				cell: (info) => (
-					<span className="font-medium text-slate-900 dark:text-slate-100">
-						{info.getValue()}
+	const { data: mainCategoriesFilterResult } = useQuery({
+		...categoriesQueryOptions({
+			pageIndex: 0,
+			pageSize: 1000,
+			globalFilter: "",
+			kind: "main",
+		}),
+		enabled: activeTab === "subcategories",
+	});
+
+	const columns = useMemo(() => {
+		const nameColumn = columnHelper.accessor("name", {
+			id: "name",
+			header: "Name",
+			enableColumnFilter: false,
+			enableHiding: false,
+			cell: (info) => (
+				<span className="font-medium text-slate-900 dark:text-slate-100">
+					{info.getValue()}
+				</span>
+			),
+		});
+
+		const subcategoryCountColumn = columnHelper.accessor("subcategoryCount", {
+			id: "subcategoryCount",
+			header: "Subcategories",
+			enableColumnFilter: false,
+			cell: (info) => {
+				const count = info.getValue() ?? 0;
+				return (
+					<button
+						type="button"
+						onClick={() =>
+							handleTabChange("subcategories", info.row.original.id)
+						}
+						className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300 transition-colors cursor-pointer"
+					>
+						{count} {count === 1 ? "subcategory" : "subcategories"}
+					</button>
+				);
+			},
+		});
+
+		const parentNameColumn = columnHelper.accessor("parentName", {
+			id: "parentName",
+			header: "Main Category",
+			enableColumnFilter: false,
+			cell: (info) => {
+				const val = info.getValue();
+				if (!val) return <span className="text-slate-500">None</span>;
+				return (
+					<span className="font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md text-xs">
+						{val}
 					</span>
-				),
-			}),
-			columnHelper.accessor("parentName", {
-				id: "parentName",
-				header: "Main Category",
-				enableColumnFilter: false,
-				cell: (info) => {
-					const val = info.getValue();
-					if (!val) return <span className="text-slate-500">None</span>;
-					return (
-						<span className="font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md text-xs">
-							{val}
-						</span>
-					);
-				},
-			}),
-			columnHelper.accessor("iconUrl", {
-				id: "iconUrl",
-				header: "Icon URL",
-				enableColumnFilter: false,
-				cell: (info) => {
-					const url = info.getValue();
-					if (!url) return <span className="text-slate-500">None</span>;
-					return (
-						<span className="truncate max-w-50 inline-block text-slate-500">
-							{url}
-						</span>
-					);
-				},
-			}),
-			columnHelper.display({
-				id: "actions",
-				header: () => <div className="text-right">Actions</div>,
-				enableColumnFilter: false,
-				enableHiding: false,
-				cell: (info) => (
-					<div className="flex justify-end items-center gap-2">
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={() => {
-								setEditingCategory(info.row.original);
-								setIsDialogOpen(true);
-							}}
-						>
-							Edit
-						</Button>
-						<Button
-							variant="ghost"
-							size="sm"
-							className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
-							onClick={() =>
-								setDeletingCategory({
-									id: info.row.original.id,
-									name: info.row.original.name,
-									parentId: info.row.original.parentId,
-								})
-							}
-						>
-							Delete
-						</Button>
-					</div>
-				),
-			}),
-		],
-		[],
-	);
+				);
+			},
+		});
+
+		const iconUrlColumn = columnHelper.accessor("iconUrl", {
+			id: "iconUrl",
+			header: "Icon URL",
+			enableColumnFilter: false,
+			cell: (info) => {
+				const url = info.getValue();
+				if (!url) return <span className="text-slate-500">None</span>;
+				return (
+					<span className="truncate max-w-50 inline-block text-slate-500">
+						{url}
+					</span>
+				);
+			},
+		});
+
+		const actionsColumn = columnHelper.display({
+			id: "actions",
+			size: 104,
+			header: () => <div className="text-right">Actions</div>,
+			enableColumnFilter: false,
+			enableHiding: false,
+			cell: (info) => (
+				<div className="flex justify-end items-center gap-1 whitespace-nowrap">
+					<Button
+						variant="ghost"
+						size="sm"
+						className="h-8 px-2.5"
+						onClick={() => {
+							setEditingCategory(info.row.original);
+							setIsDialogOpen(true);
+						}}
+					>
+						Edit
+					</Button>
+					<DeleteIconButton
+						label="Delete category"
+						onClick={() =>
+							setDeletingCategory({
+								id: info.row.original.id,
+								name: info.row.original.name,
+								parentId: info.row.original.parentId,
+							})
+						}
+					/>
+				</div>
+			),
+		});
+
+		return activeTab === "subcategories"
+			? [nameColumn, parentNameColumn, iconUrlColumn, actionsColumn]
+			: [nameColumn, subcategoryCountColumn, iconUrlColumn, actionsColumn];
+	}, [activeTab, handleTabChange]);
 
 	const table = useTable<typeof features, CategoryData>({
 		features,
-		data: result?.data ?? [],
+		data: result?.data ?? EMPTY_CATEGORIES,
 		columns: columns as any,
+		initialState: {
+			columnPinning: { start: [], end: ["actions"] },
+		},
 		state: {
 			pagination,
-			globalFilter: debouncedSearch,
+			globalFilter: effectiveSearch,
 			columnVisibility,
 		},
 		rowCount: result?.rowCount ?? 0,
@@ -477,8 +634,45 @@ function RouteComponent() {
 		onColumnVisibilityChange: setColumnVisibility,
 	});
 
+	const columnLabels: Record<string, string> = {
+		subcategoryCount: "Subcategories",
+		parentName: "Main Category",
+		iconUrl: "Icon URL",
+	};
+
 	return (
-		<div className="min-w-0 w-full p-4 md:p-8 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+		<div className="min-w-0 w-full p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			<Tabs
+				value={activeTab}
+				onValueChange={(value) => {
+					if (value === "main" || value === "subcategories") {
+						handleTabChange(value);
+					}
+				}}
+				className="mb-6"
+			>
+				<TabsList>
+					<TabsTrigger value="main">
+						Main Categories
+						<Badge
+							variant="secondary"
+							className="px-1.5 py-0 text-xs tabular-nums"
+						>
+							{result?.mainCount ?? 0}
+						</Badge>
+					</TabsTrigger>
+					<TabsTrigger value="subcategories">
+						Subcategories
+						<Badge
+							variant="secondary"
+							className="px-1.5 py-0 text-xs tabular-nums"
+						>
+							{result?.subcategoryCount ?? 0}
+						</Badge>
+					</TabsTrigger>
+				</TabsList>
+			</Tabs>
+
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-4">
 				<div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
 					<div className="relative w-full md:w-64">
@@ -490,9 +684,32 @@ function RouteComponent() {
 							value={searchInput}
 							onChange={(e) => setSearchInput(e.target.value)}
 							className="pl-9 bg-white dark:bg-slate-900"
-							placeholder="Search categories..."
+							placeholder={
+								activeTab === "subcategories"
+									? "Search subcategories..."
+									: "Search main categories..."
+							}
 						/>
 					</div>
+
+					{activeTab === "subcategories" && (
+						<Select
+							value={activeMainCategoryId ?? "all"}
+							onValueChange={handleMainCategoryFilterChange}
+						>
+							<SelectTrigger className="w-full md:w-56 bg-white dark:bg-slate-900">
+								<SelectValue placeholder="All Main Categories" />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="all">All Main Categories</SelectItem>
+								{(mainCategoriesFilterResult?.data ?? []).map((mainCat) => (
+									<SelectItem key={mainCat.id} value={mainCat.id}>
+										{mainCat.name}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					)}
 				</div>
 
 				<div className="flex items-center w-full justify-between gap-4 md:w-auto md:justify-normal">
@@ -519,13 +736,12 @@ function RouteComponent() {
 										return (
 											<DropdownMenuCheckboxItem
 												key={column.id}
-												className="capitalize"
 												checked={column.getIsVisible()}
 												onCheckedChange={(value) =>
 													column.toggleVisibility(!!value)
 												}
 											>
-												{column.id}
+												{columnLabels[column.id] ?? column.id}
 											</DropdownMenuCheckboxItem>
 										);
 									})}
@@ -534,7 +750,15 @@ function RouteComponent() {
 					</div>
 
 					<AddCategoryDialog
-						trigger={<Button>Add Category</Button>}
+						trigger={
+							<Button>
+								{activeTab === "subcategories"
+									? "Add Subcategory"
+									: "Add Main Category"}
+							</Button>
+						}
+						mode={activeTab === "subcategories" ? "subcategory" : "main"}
+						defaultParentId={activeMainCategoryId}
 						categoryToEdit={editingCategory}
 						isOpen={isDialogOpen}
 						onOpenChange={(open) => {
@@ -567,92 +791,24 @@ function RouteComponent() {
 				}}
 			/>
 
-			<div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-				<div className="overflow-x-auto">
-					<table className="w-full min-w-200 text-sm text-left">
-						<thead className="text-xs text-slate-500 dark:text-slate-400 uppercase bg-slate-50/50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
-							{table.getHeaderGroups().map((headerGroup) => (
-								<tr key={headerGroup.id}>
-									{headerGroup.headers.map((header) => {
-										const widthClass =
-											{
-												name: "w-[40%]",
-												parentName: "w-[20%]",
-												iconUrl: "w-[25%]",
-												actions: "w-[15%]",
-											}[header.id] || "";
-										return (
-											<th
-												key={header.id}
-												className={`px-6 py-4 font-medium ${widthClass}`}
-											>
-												{header.isPlaceholder
-													? null
-													: flexRender(
-															header.column.columnDef.header,
-															header.getContext(),
-														)}
-											</th>
-										);
-									})}
-								</tr>
-							))}
-						</thead>
-						<tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-							{table.getRowModel().rows.length > 0 ? (
-								table.getRowModel().rows.map((row) => (
-									<tr
-										key={row.id}
-										className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-									>
-										{row.getVisibleCells().map((cell: any) => (
-											<td key={cell.id} className="px-6 py-4 whitespace-nowrap">
-												{flexRender(
-													cell.column.columnDef.cell,
-													cell.getContext(),
-												)}
-											</td>
-										))}
-									</tr>
-								))
-							) : (
-								<tr>
-									<td
-										colSpan={columns.length}
-										className="px-6 py-12 text-center text-slate-500 dark:text-slate-400"
-									>
-										No categories found.
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
-				<div className="p-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between bg-slate-50/50 dark:bg-slate-900/50 gap-4">
-					<div className="flex gap-2">
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => table.previousPage()}
-							disabled={!table.getCanPreviousPage()}
-						>
-							Prev
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => table.nextPage()}
-							disabled={!table.getCanNextPage()}
-						>
-							Next
-						</Button>
-					</div>
-					<span className="text-sm font-medium text-slate-500 dark:text-slate-400 tracking-wider">
-						PAGE {pagination.pageIndex + 1} /{" "}
-						{Math.max(1, table.getPageCount()).toLocaleString()}
-					</span>
-				</div>
-			</div>
+			<AdminDataTable
+				table={table}
+				emptyMessage={
+					activeTab === "subcategories"
+						? "No subcategories found."
+						: "No main categories found."
+				}
+				footer={
+					<AdminTablePagination
+						pageIndex={pagination.pageIndex}
+						pageCount={table.getPageCount()}
+						canPreviousPage={table.getCanPreviousPage()}
+						canNextPage={table.getCanNextPage()}
+						onPreviousPage={() => table.previousPage()}
+						onNextPage={() => table.nextPage()}
+					/>
+				}
+			/>
 		</div>
 	);
 }

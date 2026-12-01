@@ -8,9 +8,10 @@ import { useServerFn } from "@tanstack/react-start";
 import type { PaginationState } from "@tanstack/react-table";
 import {
 	columnFilteringFeature,
+	columnPinningFeature,
+	columnSizingFeature,
 	columnVisibilityFeature,
 	createColumnHelper,
-	flexRender,
 	globalFilteringFeature,
 	rowPaginationFeature,
 	tableFeatures,
@@ -18,6 +19,10 @@ import {
 } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import {
+	AdminDataTable,
+	AdminTablePagination,
+} from "#/components/admin/AdminDataTable";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import {
@@ -38,20 +43,24 @@ import { mapOffTagToCategory } from "#/server/category-functions";
 export const Route = createFileRoute("/_protected/admin/category-mappings")({
 	component: RouteComponent,
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(
-			unmappedTagsQueryOptions({
-				pageIndex: 0,
-				pageSize: 10,
-				globalFilter: "",
+		await Promise.all([
+			queryClient.query({
+				...unmappedTagsQueryOptions({
+					pageIndex: 0,
+					pageSize: 10,
+					globalFilter: "",
+				}),
+				staleTime: "static",
 			}),
-		);
-		await queryClient.ensureQueryData(
-			categoriesQueryOptions({
-				pageIndex: 0,
-				pageSize: 1000,
-				globalFilter: "",
+			queryClient.query({
+				...categoriesQueryOptions({
+					pageIndex: 0,
+					pageSize: 1000,
+					globalFilter: "",
+				}),
+				staleTime: "static",
 			}),
-		);
+		]);
 	},
 });
 
@@ -59,9 +68,13 @@ type UnmappedTagData = NonNullable<
 	Awaited<ReturnType<typeof getUnmappedTags>>["data"]
 >[0];
 
+const EMPTY_TAGS: UnmappedTagData[] = [];
+
 const features = tableFeatures({
 	columnFilteringFeature,
 	columnVisibilityFeature,
+	columnPinningFeature,
+	columnSizingFeature,
 	globalFilteringFeature,
 	rowPaginationFeature,
 });
@@ -101,9 +114,9 @@ function MappingRowActions({ tag }: { tag: string }) {
 	};
 
 	return (
-		<div className="flex items-center gap-2">
+		<div className="flex items-center justify-end gap-2">
 			<Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
-				<SelectTrigger className="w-full">
+				<SelectTrigger className="w-44 sm:w-56">
 					<SelectValue placeholder="Select category..." />
 				</SelectTrigger>
 				<SelectContent>
@@ -169,7 +182,9 @@ function RouteComponent() {
 			}),
 			columnHelper.display({
 				id: "actions",
-				header: "Map to Category",
+				size: 300,
+				header: () => <div className="text-right">Map to Category</div>,
+				enableHiding: false,
 				cell: (info) => (
 					<MappingRowActions
 						key={info.row.original.tag}
@@ -183,8 +198,11 @@ function RouteComponent() {
 
 	const table = useTable<typeof features, UnmappedTagData>({
 		features,
-		data: result?.data ?? [],
+		data: result?.data ?? EMPTY_TAGS,
 		columns: columns as any,
+		initialState: {
+			columnPinning: { start: [], end: ["actions"] },
+		},
 		state: {
 			pagination,
 			globalFilter: debouncedSearch,
@@ -197,7 +215,7 @@ function RouteComponent() {
 	});
 
 	return (
-		<div className="min-w-0 w-full p-4 md:p-8 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+		<div className="min-w-0 w-full p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-4">
 				<h1 className="text-2xl font-bold">Category Mappings (Admin Queue)</h1>
 				<div className="flex flex-wrap items-center gap-4 w-full xl:w-auto">
@@ -213,80 +231,20 @@ function RouteComponent() {
 				</div>
 			</div>
 
-			<div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-				<div className="overflow-x-auto">
-					<table className="w-full min-w-200 text-sm text-left">
-						<thead className="text-xs text-slate-500 dark:text-slate-400 uppercase bg-slate-50/50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
-							{table.getHeaderGroups().map((headerGroup) => (
-								<tr key={headerGroup.id}>
-									{headerGroup.headers.map((header) => (
-										<th key={header.id} className="px-6 py-4 font-medium">
-											{header.isPlaceholder
-												? null
-												: flexRender(
-														header.column.columnDef.header,
-														header.getContext(),
-													)}
-										</th>
-									))}
-								</tr>
-							))}
-						</thead>
-						<tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-							{table.getRowModel().rows.length > 0 ? (
-								table.getRowModel().rows.map((row) => (
-									<tr
-										key={row.id}
-										className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-									>
-										{row.getVisibleCells().map((cell: any) => (
-											<td key={cell.id} className="px-6 py-4 whitespace-nowrap">
-												{flexRender(
-													cell.column.columnDef.cell,
-													cell.getContext(),
-												)}
-											</td>
-										))}
-									</tr>
-								))
-							) : (
-								<tr>
-									<td
-										colSpan={columns.length}
-										className="px-6 py-12 text-center text-slate-500 dark:text-slate-400"
-									>
-										No unmapped tags found.
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
-				<div className="p-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between bg-slate-50/50 dark:bg-slate-900/50 gap-4">
-					<div className="flex gap-2">
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => table.previousPage()}
-							disabled={!table.getCanPreviousPage()}
-						>
-							Prev
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => table.nextPage()}
-							disabled={!table.getCanNextPage()}
-						>
-							Next
-						</Button>
-					</div>
-					<span className="text-sm font-medium text-slate-500 dark:text-slate-400 tracking-wider">
-						PAGE {pagination.pageIndex + 1} /{" "}
-						{Math.max(1, table.getPageCount()).toLocaleString()}
-					</span>
-				</div>
-			</div>
+			<AdminDataTable
+				table={table}
+				emptyMessage="No unmapped tags found."
+				footer={
+					<AdminTablePagination
+						pageIndex={pagination.pageIndex}
+						pageCount={table.getPageCount()}
+						canPreviousPage={table.getCanPreviousPage()}
+						canNextPage={table.getCanNextPage()}
+						onPreviousPage={() => table.previousPage()}
+						onNextPage={() => table.nextPage()}
+					/>
+				}
+			/>
 		</div>
 	);
 }
