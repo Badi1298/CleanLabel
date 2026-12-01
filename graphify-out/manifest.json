@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "src/routes/_protected/_public/index.tsx": {
-    "mtime": 1796134214.020332,
-    "seen": 1796134295.488105,
-    "ast_hash": "b2df2030e24c9a1093de127e8da76009",
+    "mtime": 1796156452.0135434,
+    "seen": 1796156487.294892,
+    "ast_hash": "0aeaaaaa2d0d18feb48afaa7c30bf972",
     "semantic_hash": ""
   },
   "src/routes/_protected/_public/products/$productId.tsx": {

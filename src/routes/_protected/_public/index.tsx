@@ -298,10 +298,15 @@ function Home() {
 
 					{data?.recentProducts && data.recentProducts.length > 0 ? (
 						<div className="flex gap-3.5 overflow-x-auto no-scrollbar -mx-4 px-4 scroll-px-4 pb-2 snap-x snap-proximity md:mx-0 md:px-0 md:scroll-px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 md:gap-5">
-							{data.recentProducts.map((product) => (
+							{data.recentProducts.map((product, index) => (
 								<div
 									key={product.id}
-									className="w-[45vw] min-w-41.5 max-w-51.25 shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none"
+									className={cn(
+										"w-[45vw] min-w-41.5 max-w-51.25 shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none",
+										index === 3 && "md:hidden lg:block",
+										index === 4 && "md:hidden xl:block",
+										index >= 5 && "md:hidden",
+									)}
 								>
 									<ProductCard product={product} />
 								</div>
