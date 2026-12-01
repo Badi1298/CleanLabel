@@ -35,8 +35,14 @@ export const Route = createFileRoute(
 )({
 	loader: async ({ context: { queryClient }, params: { productId } }) => {
 		await Promise.all([
-			queryClient.ensureQueryData(productDetailsQueryOptions(productId)),
-			queryClient.ensureQueryData(storesQueryOptions()),
+			queryClient.query({
+				...productDetailsQueryOptions(productId),
+				staleTime: "static",
+			}),
+			queryClient.query({
+				...storesQueryOptions(),
+				staleTime: "static",
+			}),
 		]);
 	},
 	component: AddStoreToProductPage,

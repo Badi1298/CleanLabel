@@ -31,9 +31,10 @@ export const Route = createFileRoute("/_protected/admin")({
 		}
 	},
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(
-			pendingStoreSubmissionsCountQueryOptions(),
-		);
+		await queryClient.query({
+			...pendingStoreSubmissionsCountQueryOptions(),
+			staleTime: "static",
+		});
 	},
 	component: RouteComponent,
 });

@@ -81,27 +81,29 @@ export const Route = createFileRoute("/_protected/admin/all-categories")({
 	},
 	loader: async ({ context: { queryClient }, deps }) => {
 		const promises: Array<Promise<unknown>> = [
-			queryClient.ensureQueryData(
-				categoriesQueryOptions({
+			queryClient.query({
+				...categoriesQueryOptions({
 					pageIndex: 0,
 					pageSize: 10,
 					globalFilter: "",
 					kind: deps.tab === "subcategories" ? "subcategory" : "main",
 					parentId: deps.mainCategoryId,
 				}),
-			),
+				staleTime: "static",
+			}),
 		];
 
 		if (deps.tab === "subcategories") {
 			promises.push(
-				queryClient.ensureQueryData(
-					categoriesQueryOptions({
+				queryClient.query({
+					...categoriesQueryOptions({
 						pageIndex: 0,
 						pageSize: 1000,
 						globalFilter: "",
 						kind: "main",
 					}),
-				),
+					staleTime: "static",
+				}),
 			);
 		}
 

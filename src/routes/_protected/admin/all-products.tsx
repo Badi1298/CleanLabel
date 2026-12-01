@@ -56,8 +56,8 @@ export const Route = createFileRoute("/_protected/admin/all-products")({
 	component: RouteComponent,
 	loader: async ({ context: { queryClient } }) => {
 		await Promise.all([
-			queryClient.ensureQueryData(
-				allProductsQueryOptions({
+			queryClient.query({
+				...allProductsQueryOptions({
 					pageIndex: 0,
 					pageSize: 10,
 					globalFilter: "",
@@ -65,8 +65,12 @@ export const Route = createFileRoute("/_protected/admin/all-products")({
 					storeFilter: "all",
 					additivesFilter: "all",
 				}),
-			),
-			queryClient.ensureQueryData(storesQueryOptions()),
+				staleTime: "static",
+			}),
+			queryClient.query({
+				...storesQueryOptions(),
+				staleTime: "static",
+			}),
 		]);
 	},
 });

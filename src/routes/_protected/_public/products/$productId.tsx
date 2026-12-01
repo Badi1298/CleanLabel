@@ -55,8 +55,14 @@ export const Route = createFileRoute("/_protected/_public/products/$productId")(
 	{
 		loader: async ({ context: { queryClient }, params: { productId } }) => {
 			const [product] = await Promise.all([
-				queryClient.ensureQueryData(productDetailsQueryOptions(productId)),
-				queryClient.ensureQueryData(productAlternativesQueryOptions(productId)),
+				queryClient.query({
+					...productDetailsQueryOptions(productId),
+					staleTime: "static",
+				}),
+				queryClient.query({
+					...productAlternativesQueryOptions(productId),
+					staleTime: "static",
+				}),
 			]);
 			if (!product) {
 				throw notFound();

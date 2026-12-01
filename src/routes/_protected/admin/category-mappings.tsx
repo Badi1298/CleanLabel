@@ -38,20 +38,24 @@ import { mapOffTagToCategory } from "#/server/category-functions";
 export const Route = createFileRoute("/_protected/admin/category-mappings")({
 	component: RouteComponent,
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(
-			unmappedTagsQueryOptions({
-				pageIndex: 0,
-				pageSize: 10,
-				globalFilter: "",
+		await Promise.all([
+			queryClient.query({
+				...unmappedTagsQueryOptions({
+					pageIndex: 0,
+					pageSize: 10,
+					globalFilter: "",
+				}),
+				staleTime: "static",
 			}),
-		);
-		await queryClient.ensureQueryData(
-			categoriesQueryOptions({
-				pageIndex: 0,
-				pageSize: 1000,
-				globalFilter: "",
+			queryClient.query({
+				...categoriesQueryOptions({
+					pageIndex: 0,
+					pageSize: 1000,
+					globalFilter: "",
+				}),
+				staleTime: "static",
 			}),
-		);
+		]);
 	},
 });
 

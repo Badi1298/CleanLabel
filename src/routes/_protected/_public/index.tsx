@@ -27,7 +27,10 @@ export const Route = createFileRoute("/_protected/_public/")({
 	},
 	loaderDeps: ({ search: { storeId } }) => ({ storeId }),
 	loader: async ({ context: { queryClient }, deps: { storeId } }) =>
-		await queryClient.ensureQueryData(homeQueryOptions(storeId)),
+		await queryClient.query({
+			...homeQueryOptions(storeId),
+			staleTime: "static",
+		}),
 	component: Home,
 });
 

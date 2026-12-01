@@ -38,20 +38,24 @@ import { mapOffIngredientToIngredient } from "#/server/ingredient-functions";
 export const Route = createFileRoute("/_protected/admin/ingredient-mappings")({
 	component: RouteComponent,
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(
-			unmappedIngredientsQueryOptions({
-				pageIndex: 0,
-				pageSize: 10,
-				globalFilter: "",
+		await Promise.all([
+			queryClient.query({
+				...unmappedIngredientsQueryOptions({
+					pageIndex: 0,
+					pageSize: 10,
+					globalFilter: "",
+				}),
+				staleTime: "static",
 			}),
-		);
-		await queryClient.ensureQueryData(
-			ingredientsQueryOptions({
-				pageIndex: 0,
-				pageSize: 1000,
-				globalFilter: "",
+			queryClient.query({
+				...ingredientsQueryOptions({
+					pageIndex: 0,
+					pageSize: 1000,
+					globalFilter: "",
+				}),
+				staleTime: "static",
 			}),
-		);
+		]);
 	},
 });
 

@@ -89,30 +89,39 @@ export const Route = createFileRoute("/_protected/_public/search")({
 			Boolean(deps.subCategoryIds && deps.subCategoryIds.length > 0);
 
 		await Promise.all([
-			queryClient.ensureQueryData(categoriesQueryOptions()),
-			queryClient.ensureQueryData(
-				activeCategoriesQueryOptions({
+			queryClient.query({
+				...categoriesQueryOptions(),
+				staleTime: "static",
+			}),
+			queryClient.query({
+				...activeCategoriesQueryOptions({
 					q: deps.q,
 					storeId: deps.storeId,
 					score: deps.score,
 				}),
-			),
-			queryClient.ensureQueryData(storesQueryOptions()),
+				staleTime: "static",
+			}),
+			queryClient.query({
+				...storesQueryOptions(),
+				staleTime: "static",
+			}),
 			hasCategoryFilter
-				? queryClient.ensureInfiniteQueryData(
-						infiniteSearchQueryOptions({
+				? queryClient.infiniteQuery({
+						...infiniteSearchQueryOptions({
 							...deps,
 							pageSize: CATEGORY_PAGE_SIZE,
 						}),
-					)
-				: queryClient.ensureQueryData(
-						searchCategorySectionsQueryOptions({
+						staleTime: "static",
+					})
+				: queryClient.query({
+						...searchCategorySectionsQueryOptions({
 							q: deps.q,
 							storeId: deps.storeId,
 							score: deps.score,
 							limitPerCategory: CATEGORY_PREVIEW_LIMIT,
 						}),
-					),
+						staleTime: "static",
+					}),
 		]);
 	},
 	component: SearchPage,

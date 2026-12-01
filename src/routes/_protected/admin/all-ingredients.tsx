@@ -22,13 +22,14 @@ import { deleteIngredient } from "#/server/ingredient-functions";
 export const Route = createFileRoute("/_protected/admin/all-ingredients")({
 	component: RouteComponent,
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(
-			ingredientsQueryOptions({
+		await queryClient.query({
+			...ingredientsQueryOptions({
 				pageIndex: 0,
 				pageSize: 1000,
 				globalFilter: "",
 			}),
-		);
+			staleTime: "static",
+		});
 	},
 });
 

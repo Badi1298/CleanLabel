@@ -1,7 +1,7 @@
 # Graph Report - CleanLabel  (2026-12-01)
 
 ## Corpus Check
-- 421 files · ~575,251 words
+- 421 files · ~575,357 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 5, .ico 1, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d85f9f1b`
+- Built from commit: `6baabed4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1518,7 +1518,7 @@ Nodes (5): 0004. Two-Level Category Hierarchy and Strict Deletion Protection, Co
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `cn()` connect `cn` to `admin/index.tsx`, `auth-fields.tsx`, `auth-shell.tsx`, `all-categories.tsx`, `stores.tsx`, `react`, `ProductForm.tsx`, `src_paraglide_messages`, `store-submissions.tsx`, `Use Existing & Official shadcn/ui Components`, `Home`, `carousel.tsx`, `language-switcher.tsx`, `hero-phone-demo.tsx`, `lucide-react`, `category-icon.tsx`, `profile.tsx`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **Why does `react` connect `react` to `all-categories.tsx`, `auth-fields.tsx`, `package.json`, `carousel.tsx`, `hero-phone-demo.tsx`, `lucide-react`, `profile.tsx`, `pwa-install.tsx`, `landing-data.ts`, `stores.tsx`, `router.tsx`, `ProductForm.tsx`, `src_paraglide_messages`, `store-submissions.tsx`, `metodologie.tsx`, `admin/index.tsx`, `auth-shell.tsx`, `cn`, `language-switcher.tsx`?**
   _High betweenness centrality (0.008) - this node is a cross-community bridge._
 - **Why does `@tanstack/react-start` connect `all-categories.tsx` to `safe-envs.ts`, `search-functions.ts`, `stores.tsx`, `routeTree.gen.ts`, `package.json`, `app-schema.ts`, `ensureSession`, `store-submissions.tsx`, `category-functions.ts`, `product-functions.ts`, `lucide-react`, `index.ts`, `profile.tsx`?**

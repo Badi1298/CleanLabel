@@ -23,7 +23,10 @@ import { deleteStore } from "#/server/store-functions";
 export const Route = createFileRoute("/_protected/admin/all-stores")({
 	component: RouteComponent,
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.ensureQueryData(storesQueryOptions());
+		await queryClient.query({
+			...storesQueryOptions(),
+			staleTime: "static",
+		});
 	},
 });
 

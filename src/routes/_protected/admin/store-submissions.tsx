@@ -60,9 +60,18 @@ type SubmissionFilter = "pending_review" | "approved" | "rejected" | "all";
 export const Route = createFileRoute("/_protected/admin/store-submissions")({
 	loader: async ({ context: { queryClient } }) => {
 		await Promise.all([
-			queryClient.ensureQueryData(storeSubmissionsQueryOptions("pending_review")),
-			queryClient.ensureQueryData(storesQueryOptions()),
-			queryClient.ensureQueryData(pendingStoreSubmissionsCountQueryOptions()),
+			queryClient.query({
+				...storeSubmissionsQueryOptions("pending_review"),
+				staleTime: "static",
+			}),
+			queryClient.query({
+				...storesQueryOptions(),
+				staleTime: "static",
+			}),
+			queryClient.query({
+				...pendingStoreSubmissionsCountQueryOptions(),
+				staleTime: "static",
+			}),
 		]);
 	},
 	component: StoreSubmissionsAdminPage,

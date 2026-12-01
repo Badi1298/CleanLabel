@@ -23,15 +23,23 @@ export const Route = createFileRoute("/_protected/admin/add-product")({
 	validateSearch: searchSchema,
 	loaderDeps: ({ search: { productId } }) => ({ productId }),
 	loader: async ({ context: { queryClient }, deps: { productId } }) => {
-		const categoriesPromise = queryClient.ensureQueryData(
-			categoriesQueryOptions(),
-		);
-		const storesPromise = queryClient.ensureQueryData(storesQueryOptions());
-		const ingredientsPromise = queryClient.ensureQueryData(
-			ingredientsQueryOptions(),
-		);
+		const categoriesPromise = queryClient.query({
+			...categoriesQueryOptions(),
+			staleTime: "static",
+		});
+		const storesPromise = queryClient.query({
+			...storesQueryOptions(),
+			staleTime: "static",
+		});
+		const ingredientsPromise = queryClient.query({
+			...ingredientsQueryOptions(),
+			staleTime: "static",
+		});
 		const productPromise = productId
-			? queryClient.ensureQueryData(productQueryOptions(productId))
+			? queryClient.query({
+					...productQueryOptions(productId),
+					staleTime: "static",
+				})
 			: Promise.resolve(null);
 		await Promise.all([
 			categoriesPromise,
