@@ -6,7 +6,6 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
-import { VitePWA } from "vite-plugin-pwa";
 
 const config = defineConfig({
 	resolve: { tsconfigPaths: true },
@@ -26,65 +25,7 @@ const config = defineConfig({
 		tailwindcss(),
 		viteReact(),
 		babel({ presets: [reactCompilerPreset()] }),
-		VitePWA({
-			registerType: "autoUpdate",
-			includeAssets: [
-				"favicon.ico",
-				"apple-touch-icon.png",
-				"logo-192x192.png",
-				"logo-512x512.png",
-				"logo-maskable-192x192.png",
-				"logo-maskable-512x512.png",
-				"pickitwell-logo.png",
-			],
-			devOptions: {
-				enabled: true,
-			},
-			manifestFilename: "manifest.json",
-			manifest: {
-				id: "/",
-				name: "PickItWell",
-				short_name: "PickItWell",
-				description:
-					"PickItWell — Produse alimentare selectate după aditivii marcați pe etichetă.",
-				theme_color: "#1B4332",
-				background_color: "#1B4332",
-				display: "standalone",
-				start_url: "/",
-				icons: [
-					{
-						src: "/logo-192x192.png",
-						sizes: "192x192",
-						type: "image/png",
-						purpose: "any",
-					},
-					{
-						src: "/logo-512x512.png",
-						sizes: "512x512",
-						type: "image/png",
-						purpose: "any",
-					},
-					{
-						src: "/logo-maskable-192x192.png",
-						sizes: "192x192",
-						type: "image/png",
-						purpose: "maskable",
-					},
-					{
-						src: "/logo-maskable-512x512.png",
-						sizes: "512x512",
-						type: "image/png",
-						purpose: "maskable",
-					},
-				],
-			},
-		}),
 	],
-	build: {
-		rollupOptions: {
-			external: ["VitePWA"],
-		},
-	},
 	server: {
 		allowedHosts: ["earmuff-elephant-boney.ngrok-free.dev"],
 	},
