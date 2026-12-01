@@ -2,8 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+import { sanitizeRedirectPath } from "#/components/auth/auth-fields";
 import { BrandLogo } from "#/components/brand-logo";
 import { LanguageSwitcher } from "#/components/language-switcher";
+import { Button } from "#/components/ui/button";
 import { ScoreBadge } from "#/components/ui/score-badge";
 import { authClient } from "#/lib/auth-client";
 import { getLocalizedAuthError } from "#/lib/i18n";
@@ -16,6 +18,7 @@ type AuthShellProps = {
 	children: ReactNode;
 	footer: ReactNode;
 	showSocialAuth?: boolean;
+	redirect?: string;
 };
 
 function GoogleMark() {
@@ -56,6 +59,7 @@ export function AuthShell({
 	children,
 	footer,
 	showSocialAuth = true,
+	redirect,
 }: AuthShellProps) {
 	const [isGooglePending, setIsGooglePending] = useState(false);
 	const { isStandalone } = usePwaInstall();
@@ -65,6 +69,7 @@ export function AuthShell({
 		try {
 			const result = await authClient.signIn.social({
 				provider: "google",
+				callbackURL: sanitizeRedirectPath(redirect),
 			});
 			if (result?.error) {
 				toast.error(
@@ -135,11 +140,12 @@ export function AuthShell({
 								</div>
 							</div>
 
-							<button
+							<Button
 								type="button"
+								variant="outline"
 								disabled={isGooglePending}
 								onClick={handleGoogleSignIn}
-								className="w-full min-h-12 px-4 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#2B3D33] text-[#1B3328] dark:text-[#EDF2EE] hover:bg-[#F3EFE6] dark:hover:bg-[#1E2E26] hover:border-[#C9B382] dark:hover:border-[#365043] font-semibold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D5A44] dark:focus-visible:ring-[#6EC89A]"
+								className="w-full h-auto min-h-12 px-4 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] text-[#1B3328] dark:text-[#EDF2EE] hover:bg-[#F3EFE6] dark:hover:bg-[#1E2E26] hover:border-[#C9B382] dark:hover:border-[#365043] hover:text-[#1B3328] dark:hover:text-[#EDF2EE] font-semibold text-sm shadow-none gap-2.5 focus-visible:ring-2 focus-visible:ring-[#2D5A44] dark:focus-visible:ring-[#6EC89A]"
 							>
 								<GoogleMark />
 								<span>
@@ -147,7 +153,7 @@ export function AuthShell({
 										? m.auth_connecting_google()
 										: m.auth_continue_google()}
 								</span>
-							</button>
+							</Button>
 						</>
 					)}
 

@@ -1,5 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	createFileRoute,
+	Link,
+	useRouteContext,
+	useRouter,
+} from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
 	AlertTriangle,
@@ -23,10 +28,20 @@ import {
 	Users,
 	X,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProductCard } from "#/components/home/product-card";
 import { LanguageSwitcher } from "#/components/language-switcher";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import {
 	Command,
@@ -37,6 +52,16 @@ import {
 	CommandList,
 } from "#/components/ui/command";
 import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "#/components/ui/dialog";
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
+import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
@@ -45,6 +70,7 @@ import { ScoreBadge } from "#/components/ui/score-badge";
 import { Skeleton } from "#/components/ui/skeleton";
 import { FacebookIcon, InstagramIcon } from "#/components/ui/social-icons";
 import { authClient } from "#/lib/auth-client";
+import { getLocalizedAuthError } from "#/lib/i18n";
 import { usePwaInstall } from "#/lib/pwa-install";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
@@ -156,115 +182,24 @@ function getInitials(displayName: string, email?: string | null): string {
 	return "PW";
 }
 
-function NativeModalDialog({
-	open,
-	onClose,
-	titleId,
-	initialFocusRef,
-	children,
-}: {
-	open: boolean;
-	onClose: () => void;
-	titleId: string;
-	initialFocusRef?: React.RefObject<HTMLElement | null>;
-	children: React.ReactNode;
-}) {
-	const dialogRef = useRef<HTMLDialogElement>(null);
-
-	useEffect(() => {
-		const dialog = dialogRef.current;
-		if (!dialog) return;
-
-		if (open && !dialog.open) {
-			dialog.showModal();
-			initialFocusRef?.current?.focus();
-		} else if (!open && dialog.open) {
-			dialog.close();
-		}
-	}, [open, initialFocusRef]);
-
-	useEffect(() => {
-		const dialog = dialogRef.current;
-		if (!dialog) return;
-
-		const handleClose = () => {
-			dialog.returnValue = "";
-			onClose();
-		};
-
-		dialog.addEventListener("close", handleClose);
-		return () => dialog.removeEventListener("close", handleClose);
-	}, [onClose]);
-
-	// Progressive enhancement fallback for browsers lacking <dialog closedby="any">
-	useEffect(() => {
-		const dialog = dialogRef.current;
-		if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
-
-		const isOutside = (e: PointerEvent) => {
-			const rect = dialog.getBoundingClientRect();
-			return (
-				e.clientX < rect.left ||
-				e.clientX > rect.right ||
-				e.clientY < rect.top ||
-				e.clientY > rect.bottom
-			);
-		};
-
-		let pressedOutside = false;
-		const onPointerDown = (e: PointerEvent) => {
-			pressedOutside = isOutside(e);
-		};
-		const onPointerUp = (e: PointerEvent) => {
-			if (pressedOutside && isOutside(e)) {
-				dialog.close();
-			}
-			pressedOutside = false;
-		};
-
-		dialog.addEventListener("pointerdown", onPointerDown);
-		dialog.addEventListener("pointerup", onPointerUp);
-		return () => {
-			dialog.removeEventListener("pointerdown", onPointerDown);
-			dialog.removeEventListener("pointerup", onPointerUp);
-		};
-	}, []);
-
-	return (
-		<dialog
-			ref={dialogRef}
-			aria-labelledby={titleId}
-			{...({ closedby: "any" } as Record<string, string>)}
-			className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#EAE4D7] dark:border-[#24362D] bg-white dark:bg-[#16221C] p-0 text-[#1B3328] dark:text-[#EDF2EE] shadow-2xl backdrop:bg-[#0E1612]/60 backdrop:backdrop-blur-xs"
-		>
-			{children}
-		</dialog>
-	);
-}
-
 function ProfilePage() {
-	const navigate = useNavigate();
-	const { data: session, isPending } = authClient.useSession();
+	const { session } = useRouteContext({ from: "/_protected" });
+	const queryClient = useQueryClient();
+	const router = useRouter();
 	const { canInstall, isInstalling, triggerInstall } = usePwaInstall();
-	const user = session?.user as SessionUserProfile | undefined;
+	const user = session.user as SessionUserProfile;
 
 	const [isIngredientPickerOpen, setIsIngredientPickerOpen] = useState(false);
 	const [isEditNameOpen, setIsEditNameOpen] = useState(false);
 	const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+	const [isSavingName, setIsSavingName] = useState(false);
+	const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-	// Local preview state for name editing while design/dummy data is in place
-	const [previewNameOverride, setPreviewNameOverride] = useState<{
-		firstName: string;
-		lastName: string;
-	} | null>(null);
 	const [draftFirstName, setDraftFirstName] = useState("");
 	const [draftLastName, setDraftLastName] = useState("");
 
-	const editDialogTitleId = useId();
-	const deleteDialogTitleId = useId();
 	const firstNameInputId = useId();
 	const lastNameInputId = useId();
-	const keepAccountBtnRef = useRef<HTMLButtonElement>(null);
 	const favoritesTrackRef = useRef<HTMLDivElement>(null);
 
 	const scrollFavoritesBy = (direction: "prev" | "next") => {
@@ -274,15 +209,13 @@ function ProfilePage() {
 		track.scrollBy({ left: direction === "next" ? step : -step });
 	};
 
-	const { data: excludedIngredients, refetch: refetchExcluded } = useQuery({
-		...userExcludedIngredientsQueryOptions(),
-		enabled: !!user,
-	});
+	const { data: excludedIngredients, refetch: refetchExcluded } = useQuery(
+		userExcludedIngredientsQueryOptions(),
+	);
 
-	const { data: favoriteProducts, isPending: isFavoritesPending } = useQuery({
-		...userFavoriteProductsQueryOptions(),
-		enabled: !!user,
-	});
+	const { data: favoriteProducts, isPending: isFavoritesPending } = useQuery(
+		userFavoriteProductsQueryOptions(),
+	);
 
 	const { data: allIngredients } = useQuery(
 		ingredientsQueryOptions({
@@ -293,18 +226,16 @@ function ProfilePage() {
 
 	const toggleIngredientFn = useServerFn(toggleExcludedIngredient);
 
-	const sessionFullName =
-		user?.firstName || user?.lastName
-			? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim()
-			: user?.name?.trim() || "";
-
-	const displayName = previewNameOverride
-		? `${previewNameOverride.firstName} ${previewNameOverride.lastName}`.trim()
-		: sessionFullName || "Elena Popescu";
-
-	const displayEmail = user?.email || "elena.popescu@pickitwell.ro";
-	const initials = getInitials(displayName, displayEmail);
-	const isAdmin = !isPending && user?.role === "admin";
+	const email = user.email ?? "";
+	const firstLast = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim();
+	const emailPrefix = email.split("@")[0]?.trim().toLowerCase() ?? "";
+	const rawName = user.name?.trim() ?? "";
+	const hasCustomUserName =
+		rawName.length > 0 && rawName.toLowerCase() !== emailPrefix;
+	const displayName = firstLast || (hasCustomUserName ? rawName : "");
+	const hasDisplayName = displayName.length > 0;
+	const initials = getInitials(displayName, email);
+	const isAdmin = user.role === "admin";
 
 	const availableIngredients =
 		allIngredients?.data.filter(
@@ -318,33 +249,53 @@ function ProfilePage() {
 	const communityLinks = getCommunityLinks();
 
 	const handleOpenEditName = () => {
-		const fallbackParts = displayName.split(/\s+/);
-		setDraftFirstName(
-			previewNameOverride?.firstName ??
-				user?.firstName ??
-				fallbackParts[0] ??
-				"",
-		);
-		setDraftLastName(
-			previewNameOverride?.lastName ??
-				user?.lastName ??
-				fallbackParts.slice(1).join(" ") ??
-				"",
-		);
+		if (user.firstName || user.lastName) {
+			setDraftFirstName(user.firstName ?? "");
+			setDraftLastName(user.lastName ?? "");
+		} else if (hasDisplayName) {
+			const parts = displayName.split(/\s+/);
+			setDraftFirstName(parts[0] ?? "");
+			setDraftLastName(parts.slice(1).join(" "));
+		} else {
+			setDraftFirstName("");
+			setDraftLastName("");
+		}
 		setIsEditNameOpen(true);
 	};
 
-	const handleSavePreviewName = (e: React.FormEvent) => {
+	const handleSaveName = async (e: React.FormEvent) => {
 		e.preventDefault();
+		if (isSavingName) return;
 		const first = draftFirstName.trim();
 		const last = draftLastName.trim();
 		if (!first) {
 			toast.error(m.profile_toast_first_name_required());
 			return;
 		}
-		setPreviewNameOverride({ firstName: first, lastName: last });
-		setIsEditNameOpen(false);
-		toast.success(m.profile_toast_name_updated());
+		setIsSavingName(true);
+		try {
+			const fullName = [first, last].filter(Boolean).join(" ");
+			const { error } = await authClient.updateUser({
+				name: fullName,
+				firstName: first,
+				lastName: last,
+				hasCompletedOnboarding: true,
+			});
+			if (error) {
+				toast.error(
+					getLocalizedAuthError(error, m.profile_toast_name_update_failed()),
+				);
+				return;
+			}
+			await queryClient.invalidateQueries({ queryKey: ["session"] });
+			await router.invalidate();
+			setIsEditNameOpen(false);
+			toast.success(m.profile_toast_name_updated());
+		} catch {
+			toast.error(m.profile_toast_name_update_failed());
+		} finally {
+			setIsSavingName(false);
+		}
 	};
 
 	const handleSelectIngredient = async (ingredientId: string) => {
@@ -369,8 +320,23 @@ function ProfilePage() {
 	};
 
 	const handleLogout = async () => {
-		await authClient.signOut();
-		navigate({ to: "/login" });
+		if (isLoggingOut) return;
+		setIsLoggingOut(true);
+		try {
+			const result = await authClient.signOut();
+			if (result?.error) {
+				toast.error(
+					getLocalizedAuthError(result.error, m.profile_toast_logout_failed()),
+				);
+				setIsLoggingOut(false);
+				return;
+			}
+			queryClient.clear();
+			window.location.assign("/login");
+		} catch {
+			toast.error(m.profile_toast_logout_failed());
+			setIsLoggingOut(false);
+		}
 	};
 
 	const handleConfirmDeleteAccount = () => {
@@ -391,10 +357,10 @@ function ProfilePage() {
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 						{/* Avatar + Name + Email */}
 						<div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-							{user?.image ? (
+							{user.image ? (
 								<img
 									src={user.image}
-									alt={displayName}
+									alt={displayName || email}
 									className="w-15 h-15 sm:w-17 sm:h-17 rounded-2xl object-cover border-2 border-[#FCE8C6]/35 shadow-md shrink-0"
 								/>
 							) : (
@@ -408,45 +374,56 @@ function ProfilePage() {
 
 							<div className="min-w-0 flex-1">
 								<div className="flex items-center gap-2 flex-wrap">
-									{isPending ? (
-										<Skeleton className="h-8 w-44 rounded-lg bg-[#FBF4E6]/15" />
-									) : (
-										<h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#FCE8C6] truncate">
-											{displayName}
-										</h1>
-									)}
+									<h1
+										className={cn(
+											"font-extrabold tracking-tight leading-tight text-[#FCE8C6] truncate",
+											hasDisplayName
+												? "text-2xl sm:text-3xl"
+												: "text-xl sm:text-2xl",
+										)}
+									>
+										{hasDisplayName ? displayName : email}
+									</h1>
 
-									<button
+									<Button
 										type="button"
+										variant="ghost"
+										size="xs"
 										onClick={handleOpenEditName}
-										aria-label={m.profile_edit_name_aria()}
-										className="inline-flex items-center gap-1 rounded-full bg-[#FBF4E6]/12 hover:bg-[#FBF4E6]/22 border border-[#FBF4E6]/20 px-2.5 py-1 text-[11px] font-semibold text-[#FCE8C6] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
+										aria-label={
+											hasDisplayName
+												? m.profile_edit_name_aria()
+												: m.profile_add_name_aria()
+										}
+										className="h-auto rounded-full bg-[#FBF4E6]/12 hover:bg-[#FBF4E6]/22 border border-[#FBF4E6]/20 px-2.5 py-1 text-[11px] font-semibold text-[#FCE8C6] hover:text-[#FCE8C6] shrink-0 focus-visible:ring-2 focus-visible:ring-[#FCE8C6]"
 									>
 										<Pencil className="w-3 h-3" aria-hidden="true" />
-										<span>{m.profile_edit_btn()}</span>
-									</button>
+										<span>
+											{hasDisplayName
+												? m.profile_edit_btn()
+												: m.profile_add_name_btn()}
+										</span>
+									</Button>
 								</div>
 
-								<p className="mt-1 text-xs sm:text-sm text-[#FCE8C6]/80 font-medium truncate">
-									{displayEmail}
-								</p>
+								{hasDisplayName && (
+									<p className="mt-1 text-xs sm:text-sm text-[#FCE8C6]/80 font-medium truncate">
+										{email}
+									</p>
+								)}
 							</div>
 						</div>
 
 						{/* Admin shortcut when applicable */}
 						<div className="flex items-center gap-2.5 self-start sm:self-center">
-							{isPending ? (
-								<Skeleton className="w-28 h-9 rounded-full bg-[#FBF4E6]/15" />
-							) : (
-								isAdmin && (
-									<Link
-										to="/admin/all-products"
-										className="inline-flex items-center gap-1.5 min-h-9 px-3.5 py-1.5 rounded-full bg-[#FCE8C6] text-[#1B4332] text-xs font-bold shadow-xs hover:bg-[#F7DDA9] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
-									>
-										<span>{m.profile_admin_panel()}</span>
-										<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-									</Link>
-								)
+							{isAdmin && (
+								<Link
+									to="/admin/all-products"
+									className="inline-flex items-center gap-1.5 min-h-9 px-3.5 py-1.5 rounded-full bg-[#FCE8C6] text-[#1B4332] text-xs font-bold shadow-xs hover:bg-[#F7DDA9] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
+								>
+									<span>{m.profile_admin_panel()}</span>
+									<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+								</Link>
 							)}
 						</div>
 					</div>
@@ -509,22 +486,26 @@ function ProfilePage() {
 
 						<div className="flex items-center gap-2 shrink-0">
 							<div className="hidden md:flex items-center gap-1">
-								<button
+								<Button
 									type="button"
+									variant="outline"
+									size="icon-sm"
 									onClick={() => scrollFavoritesBy("prev")}
 									aria-label={m.profile_scroll_left()}
-									className="w-8 h-8 rounded-full bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] text-[#5C665E] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#FCE8C6] hover:border-[#C9B382] flex items-center justify-center transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+									className="rounded-full bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] text-[#5C665E] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#FCE8C6] hover:border-[#C9B382] hover:bg-white dark:hover:bg-[#16221C] shadow-none touch-manipulation focus-visible:ring-[#1B4332]"
 								>
 									<ChevronLeft className="w-4 h-4" aria-hidden="true" />
-								</button>
-								<button
+								</Button>
+								<Button
 									type="button"
+									variant="outline"
+									size="icon-sm"
 									onClick={() => scrollFavoritesBy("next")}
 									aria-label={m.profile_scroll_right()}
-									className="w-8 h-8 rounded-full bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] text-[#5C665E] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#FCE8C6] hover:border-[#C9B382] flex items-center justify-center transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+									className="rounded-full bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] text-[#5C665E] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#FCE8C6] hover:border-[#C9B382] hover:bg-white dark:hover:bg-[#16221C] shadow-none touch-manipulation focus-visible:ring-[#1B4332]"
 								>
 									<ChevronRight className="w-4 h-4" aria-hidden="true" />
-								</button>
+								</Button>
 							</div>
 
 							<Link
@@ -673,9 +654,10 @@ function ProfilePage() {
 									onOpenChange={setIsIngredientPickerOpen}
 								>
 									<PopoverTrigger asChild>
-										<button
+										<Button
 											type="button"
-											className="w-full min-h-11 px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#2B3D33] hover:border-[#2D5A44] dark:hover:border-[#3D6E54] flex items-center justify-between gap-2 text-sm text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+											variant="outline"
+											className="w-full h-auto min-h-11 px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] hover:border-[#2D5A44] dark:hover:border-[#3D6E54] hover:bg-[#FAF8F5] dark:hover:bg-[#121D17] justify-between gap-2 text-sm text-left font-normal whitespace-normal shadow-none focus-visible:ring-[#1B4332]"
 										>
 											<span className="flex items-center gap-2 text-[#5C665E] dark:text-[#9AA89E] font-medium truncate">
 												<Plus
@@ -688,7 +670,7 @@ function ProfilePage() {
 												className="w-4 h-4 text-[#7D857E] shrink-0"
 												aria-hidden="true"
 											/>
-										</button>
+										</Button>
 									</PopoverTrigger>
 									<PopoverContent
 										align="start"
@@ -736,16 +718,18 @@ function ProfilePage() {
 										<li key={ingredient.id}>
 											<span className="inline-flex items-center gap-1.5 min-h-9 rounded-full bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#2A3D33] pl-3.5 pr-1.5 py-1 text-[13px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] shadow-[0_1px_2px_rgba(27,67,50,0.03)]">
 												<span className="capitalize">{ingredient.name}</span>
-												<button
+												<Button
 													type="button"
+													variant="ghost"
+													size="icon-xs"
 													onClick={() => handleRemoveIngredient(ingredient.id)}
 													aria-label={m.profile_excluded_remove_aria({
 														name: ingredient.name,
 													})}
-													className="w-6 h-6 rounded-full flex items-center justify-center text-[#7D857E] hover:text-rose-700 hover:bg-rose-50 dark:hover:text-rose-300 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+													className="rounded-full text-[#7D857E] hover:text-rose-700 hover:bg-rose-50 dark:hover:text-rose-300 dark:hover:bg-rose-950/50"
 												>
 													<X className="w-3.5 h-3.5" aria-hidden="true" />
-												</button>
+												</Button>
 											</span>
 										</li>
 									))}
@@ -978,12 +962,13 @@ function ProfilePage() {
 
 								{/* WhatsApp Group (link placeholder until client provides invite URL) */}
 								<li>
-									<button
+									<Button
 										type="button"
+										variant="ghost"
 										onClick={() =>
 											toast.info(m.profile_community_whatsapp_toast())
 										}
-										className="w-full flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 min-h-14 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#1A2821] transition-colors group cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B4332]"
+										className="w-full h-auto min-h-14 px-4 py-3.5 sm:px-5 rounded-none justify-between gap-3 text-left font-normal whitespace-normal hover:bg-[#FAF8F5] dark:hover:bg-[#1A2821] group focus-visible:ring-inset focus-visible:ring-[#1B4332]"
 									>
 										<div className="flex items-center gap-3 min-w-0">
 											<span className="w-9 h-9 rounded-xl border bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/50 flex items-center justify-center shrink-0">
@@ -1004,7 +989,7 @@ function ProfilePage() {
 										<span className="inline-flex items-center rounded-full bg-[#F3EFE6] dark:bg-[#1E2E26] border border-[#EAE4D7] dark:border-[#2B3D33] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C665E] dark:text-[#9AA89E] shrink-0">
 											{m.profile_community_soon()}
 										</span>
-									</button>
+									</Button>
 								</li>
 							</ul>
 						</section>
@@ -1018,14 +1003,16 @@ function ProfilePage() {
 								{m.profile_actions_aria()}
 							</h2>
 
-							<button
+							<Button
 								type="button"
+								variant="outline"
+								disabled={isLoggingOut}
 								onClick={handleLogout}
-								className="w-full min-h-12 px-4 py-3 rounded-2xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] hover:border-[#C9B382] dark:hover:border-[#365043] hover:bg-[#FAF8F5] dark:hover:bg-[#1A2821] shadow-[0_2px_10px_rgba(27,67,50,0.03)] flex items-center justify-center gap-2.5 text-sm font-bold text-[#1B3328] dark:text-[#EDF2EE] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]"
+								className="w-full h-auto min-h-12 px-4 py-3 rounded-2xl bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] hover:border-[#C9B382] dark:hover:border-[#365043] hover:bg-[#FAF8F5] dark:hover:bg-[#1A2821] hover:text-[#1B3328] dark:hover:text-[#EDF2EE] shadow-[0_2px_10px_rgba(27,67,50,0.03)] gap-2.5 text-sm font-bold text-[#1B3328] dark:text-[#EDF2EE] focus-visible:ring-[#1B4332]"
 							>
 								<LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
 								<span>{m.profile_logout()}</span>
-							</button>
+							</Button>
 
 							<div className="rounded-2xl border border-rose-200/70 dark:border-rose-900/40 bg-rose-50/40 dark:bg-rose-950/15 px-4 py-3.5 flex items-center justify-between gap-3">
 								<div className="min-w-0">
@@ -1036,160 +1023,130 @@ function ProfilePage() {
 										{m.profile_delete_account_desc()}
 									</p>
 								</div>
-								<button
+								<Button
 									type="button"
+									variant="outline"
+									size="sm"
 									onClick={() => setIsDeleteDialogOpen(true)}
-									className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-xl bg-white dark:bg-[#16221C] border border-rose-200 dark:border-rose-800/60 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white hover:border-rose-600 dark:hover:bg-rose-700 transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+									className="h-auto min-h-9 px-3 py-1.5 rounded-xl bg-white dark:bg-[#16221C] border-rose-200 dark:border-rose-800/60 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white hover:border-rose-600 dark:hover:bg-rose-700 shadow-none shrink-0 focus-visible:ring-rose-600"
 								>
 									<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
 									<span>{m.profile_delete_btn()}</span>
-								</button>
+								</Button>
 							</div>
 						</section>
 					</div>
 				</div>
 			</main>
 
-			{/* Edit Name Native Modal Dialog */}
-			<NativeModalDialog
-				open={isEditNameOpen}
-				onClose={() => setIsEditNameOpen(false)}
-				titleId={editDialogTitleId}
-			>
-				<div className="p-5 sm:p-6">
-					<div className="flex items-start justify-between gap-3">
-						<div>
-							<h3
-								id={editDialogTitleId}
-								className="text-lg font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]"
-							>
-								{m.profile_edit_dialog_title()}
-							</h3>
-							<p className="text-xs sm:text-sm text-[#5C665E] dark:text-[#9AA89E] mt-1">
-								{m.profile_edit_dialog_desc()}
-							</p>
-						</div>
-						<button
-							type="button"
-							onClick={() => setIsEditNameOpen(false)}
-							aria-label={m.common_close_dialog()}
-							className="w-8 h-8 rounded-full flex items-center justify-center text-[#7D857E] hover:text-[#1B3328] hover:bg-[#FAF8F5] dark:hover:bg-[#1E2E26] transition-colors cursor-pointer"
-						>
-							<X className="w-4 h-4" aria-hidden="true" />
-						</button>
-					</div>
+			{/* Edit Name Dialog */}
+			<Dialog open={isEditNameOpen} onOpenChange={setIsEditNameOpen}>
+				<DialogContent className="sm:max-w-md rounded-2xl border-[#EAE4D7] dark:border-[#24362D] bg-white dark:bg-[#16221C] p-5 sm:p-6 text-[#1B3328] dark:text-[#EDF2EE] gap-0">
+					<DialogHeader className="text-left">
+						<DialogTitle className="text-lg font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]">
+							{m.profile_edit_dialog_title()}
+						</DialogTitle>
+						<DialogDescription className="text-xs sm:text-sm text-[#5C665E] dark:text-[#9AA89E]">
+							{m.profile_edit_dialog_desc()}
+						</DialogDescription>
+					</DialogHeader>
 
-					<form onSubmit={handleSavePreviewName} className="mt-5 space-y-4">
+					<form onSubmit={handleSaveName} className="mt-5 space-y-4">
 						<div className="space-y-1.5">
-							<label
+							<Label
 								htmlFor={firstNameInputId}
 								className="block text-xs font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E]"
 							>
 								{m.profile_edit_first_name()}
-							</label>
-							<input
+							</Label>
+							<Input
 								id={firstNameInputId}
 								type="text"
 								required
 								autoComplete="given-name"
 								value={draftFirstName}
 								onChange={(e) => setDraftFirstName(e.target.value)}
-								placeholder="Elena"
-								className="w-full min-h-11 px-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#2B3D33] text-sm text-[#1B3328] dark:text-[#EDF2EE] focus:outline-none focus:ring-2 focus:ring-[#2D5A44]"
+								placeholder={m.onboarding_first_name_placeholder()}
+								className="h-auto min-h-11 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] text-sm text-[#1B3328] dark:text-[#EDF2EE] shadow-none focus-visible:border-[#2D5A44] focus-visible:ring-2 focus-visible:ring-[#2D5A44]/25"
 							/>
 						</div>
 
 						<div className="space-y-1.5">
-							<label
+							<Label
 								htmlFor={lastNameInputId}
 								className="block text-xs font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E]"
 							>
 								{m.profile_edit_last_name()}
-							</label>
-							<input
+							</Label>
+							<Input
 								id={lastNameInputId}
 								type="text"
 								autoComplete="family-name"
 								value={draftLastName}
 								onChange={(e) => setDraftLastName(e.target.value)}
-								placeholder="Popescu"
-								className="w-full min-h-11 px-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#2B3D33] text-sm text-[#1B3328] dark:text-[#EDF2EE] focus:outline-none focus:ring-2 focus:ring-[#2D5A44]"
+								placeholder={m.onboarding_last_name_placeholder()}
+								className="h-auto min-h-11 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] text-sm text-[#1B3328] dark:text-[#EDF2EE] shadow-none focus-visible:border-[#2D5A44] focus-visible:ring-2 focus-visible:ring-[#2D5A44]/25"
 							/>
 						</div>
 
-						<div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
-							<button
+						<DialogFooter className="pt-2">
+							<Button
 								type="button"
+								variant="outline"
+								disabled={isSavingName}
 								onClick={() => setIsEditNameOpen(false)}
-								className="min-h-10 px-4 py-2 rounded-xl border border-[#EAE4D7] dark:border-[#2B3D33] text-xs font-bold text-[#5C665E] dark:text-[#9AA89E] hover:bg-[#FAF8F5] dark:hover:bg-[#1E2E26] transition-colors cursor-pointer"
+								className="h-auto min-h-10 px-4 py-2 rounded-xl border-[#EAE4D7] dark:border-[#2B3D33] text-xs font-bold text-[#5C665E] dark:text-[#9AA89E] hover:bg-[#FAF8F5] dark:hover:bg-[#1E2E26] shadow-none"
 							>
 								{m.common_cancel()}
-							</button>
-							<button
+							</Button>
+							<Button
 								type="submit"
-								className="min-h-10 px-5 py-2 rounded-xl bg-[#1B4332] text-[#FCE8C6] text-xs font-bold hover:bg-[#245540] transition-colors cursor-pointer"
+								disabled={isSavingName}
+								className="h-auto min-h-10 px-5 py-2 rounded-xl bg-[#1B4332] text-[#FCE8C6] text-xs font-bold hover:bg-[#245540] shadow-none"
 							>
-								{m.profile_edit_save()}
-							</button>
-						</div>
+								{isSavingName ? m.profile_edit_saving() : m.profile_edit_save()}
+							</Button>
+						</DialogFooter>
 					</form>
-				</div>
-			</NativeModalDialog>
+				</DialogContent>
+			</Dialog>
 
-			{/* Delete Account Confirmation Native Modal Dialog */}
-			<NativeModalDialog
+			{/* Delete Account Confirmation AlertDialog */}
+			<AlertDialog
 				open={isDeleteDialogOpen}
-				onClose={() => setIsDeleteDialogOpen(false)}
-				titleId={deleteDialogTitleId}
-				initialFocusRef={keepAccountBtnRef}
+				onOpenChange={setIsDeleteDialogOpen}
 			>
-				<div className="p-5 sm:p-6">
-					<div className="flex items-start justify-between gap-3">
+				<AlertDialogContent className="sm:max-w-md rounded-2xl border-[#EAE4D7] dark:border-[#24362D] bg-white dark:bg-[#16221C] p-5 sm:p-6 text-[#1B3328] dark:text-[#EDF2EE]">
+					<AlertDialogHeader className="text-left sm:place-items-start">
 						<div className="flex items-start gap-3">
 							<span className="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
 								<AlertTriangle className="w-5 h-5" aria-hidden="true" />
 							</span>
 							<div>
-								<h3
-									id={deleteDialogTitleId}
-									className="text-lg font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]"
-								>
+								<AlertDialogTitle className="text-lg font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]">
 									{m.profile_delete_dialog_title()}
-								</h3>
-								<p className="text-xs sm:text-sm text-[#5C665E] dark:text-[#9AA89E] mt-1 leading-relaxed">
+								</AlertDialogTitle>
+								<AlertDialogDescription className="text-xs sm:text-sm text-[#5C665E] dark:text-[#9AA89E] mt-1 leading-relaxed">
 									{m.profile_delete_dialog_desc()}
-								</p>
+								</AlertDialogDescription>
 							</div>
 						</div>
-						<button
-							type="button"
-							onClick={() => setIsDeleteDialogOpen(false)}
-							aria-label={m.common_close_dialog()}
-							className="w-8 h-8 rounded-full flex items-center justify-center text-[#7D857E] hover:text-[#1B3328] hover:bg-[#FAF8F5] dark:hover:bg-[#1E2E26] transition-colors cursor-pointer shrink-0"
-						>
-							<X className="w-4 h-4" aria-hidden="true" />
-						</button>
-					</div>
+					</AlertDialogHeader>
 
-					<div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-						<button
-							ref={keepAccountBtnRef}
-							type="button"
-							onClick={() => setIsDeleteDialogOpen(false)}
-							className="min-h-10 px-4 py-2 rounded-xl border border-[#EAE4D7] dark:border-[#2B3D33] bg-[#FAF8F5] dark:bg-[#1E2C25] text-xs font-bold text-[#1B3328] dark:text-[#EDF2EE] hover:bg-[#F3EFE6] dark:hover:bg-[#25362D] transition-colors cursor-pointer"
-						>
+					<AlertDialogFooter className="mt-2">
+						<AlertDialogCancel className="h-auto min-h-10 px-4 py-2 rounded-xl border-[#EAE4D7] dark:border-[#2B3D33] bg-[#FAF8F5] dark:bg-[#1E2C25] text-xs font-bold text-[#1B3328] dark:text-[#EDF2EE] hover:bg-[#F3EFE6] dark:hover:bg-[#25362D] shadow-none">
 							{m.profile_delete_keep()}
-						</button>
-						<button
-							type="button"
+						</AlertDialogCancel>
+						<AlertDialogAction
+							variant="destructive"
 							onClick={handleConfirmDeleteAccount}
-							className="min-h-10 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors cursor-pointer"
+							className="h-auto min-h-10 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-none"
 						>
 							{m.profile_delete_confirm()}
-						</button>
-					</div>
-				</div>
-			</NativeModalDialog>
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</div>
 	);
 }

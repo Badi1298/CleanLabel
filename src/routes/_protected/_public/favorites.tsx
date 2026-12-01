@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
 import { Heart, Search, SearchX, X } from "lucide-react";
 import { useState } from "react";
 import { ProductCard } from "#/components/home/product-card";
 import { Skeleton } from "#/components/ui/skeleton";
-import { authClient } from "#/lib/auth-client";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
 import { userFavoriteProductsQueryOptions } from "#/queries/profile-queries";
@@ -38,14 +37,14 @@ const SKELETON_KEYS = [
 ];
 
 function FavoritesPage() {
-	const { data: session } = authClient.useSession();
+	const { session } = useRouteContext({ from: "/_protected" });
 	const [searchQuery, setSearchQuery] = useState("");
 	const [scoreFilter, setScoreFilter] = useState<ScoreFilter>("all");
 	const scoreFilterOptions = getScoreFilterOptions();
 
 	const { data: favorites, isPending } = useQuery({
 		...userFavoriteProductsQueryOptions(),
-		enabled: !!session?.user,
+		enabled: Boolean(session.user),
 	});
 
 	const normalizedQuery = searchQuery.trim().toLowerCase();

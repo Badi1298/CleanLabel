@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useRef } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -18,6 +18,7 @@ import { AuthShell } from "#/components/auth/auth-shell";
 import { authClient } from "#/lib/auth-client";
 import { getLocalizedAuthError } from "#/lib/i18n";
 import { m } from "#/paraglide/messages.js";
+import { sessionQueryOptions } from "#/queries/auth-queries";
 
 const searchSchema = z.object({
 	redirect: z.string().optional(),
@@ -25,6 +26,15 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/signup")({
 	validateSearch: searchSchema,
+	beforeLoad: async ({ context, search }) => {
+		const session = await context.queryClient.fetchQuery(sessionQueryOptions());
+		if (session) {
+			throw redirect({
+				href: sanitizeRedirectPath(search.redirect),
+				replace: true,
+			});
+		}
+	},
 	component: Signup,
 });
 
@@ -69,6 +79,7 @@ function Signup() {
 		<AuthShell
 			title={m.auth_signup_title()}
 			subtitle={m.auth_signup_subtitle()}
+			redirect={search.redirect}
 			footer={
 				<>
 					{m.auth_signup_has_account()}{" "}

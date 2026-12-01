@@ -3,6 +3,7 @@ import {
 	createFileRoute,
 	Link,
 	notFound,
+	useRouteContext,
 	useRouter,
 } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -37,7 +38,6 @@ import { ProductReportErrorDialog } from "#/components/ProductReportErrorDialog"
 import { StoreAvatar } from "#/components/stores/store-avatar";
 import { ScoreBadge } from "#/components/ui/score-badge";
 import { isPhraseFoundInText } from "#/lib/additive-highlighting";
-import { authClient } from "#/lib/auth-client";
 import { formatLocalizedDate } from "#/lib/i18n";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
@@ -397,15 +397,15 @@ function ProductDetails() {
 	const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
 	const [activeImageSide, setActiveImageSide] = useState<ImageSide>("front");
 
-	const { data: session } = authClient.useSession();
+	const { session } = useRouteContext({ from: "/_protected" });
 	const { data: excludedIngredients } = useQuery({
 		...userExcludedIngredientsQueryOptions(),
-		enabled: !!session?.user,
+		enabled: !!session.user,
 	});
 
 	const { data: favoriteProducts, refetch: refetchFavorites } = useQuery({
 		...userFavoriteProductsQueryOptions(),
-		enabled: !!session?.user,
+		enabled: !!session.user,
 	});
 
 	const toggleFavoriteFn = useServerFn(toggleFavoriteProduct);

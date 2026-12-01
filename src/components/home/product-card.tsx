@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
 	AlertTriangle,
@@ -16,7 +16,6 @@ import {
 	PopoverTrigger,
 } from "#/components/ui/popover";
 import { ScoreBadge } from "#/components/ui/score-badge";
-import { authClient } from "#/lib/auth-client";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
 import {
@@ -75,16 +74,16 @@ function StoreChip({
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-	const { data: session } = authClient.useSession();
+	const { session } = useRouteContext({ from: "/_protected" });
 
 	const { data: excludedIngredients } = useQuery({
 		...userExcludedIngredientsQueryOptions(),
-		enabled: !!session?.user,
+		enabled: !!session.user,
 	});
 
 	const { data: favoriteProducts, refetch: refetchFavorites } = useQuery({
 		...userFavoriteProductsQueryOptions(),
-		enabled: !!session?.user,
+		enabled: !!session.user,
 	});
 
 	const toggleFavoriteFn = useServerFn(toggleFavoriteProduct);
