@@ -7,6 +7,7 @@ import {
 	ilike,
 	inArray,
 	isNotNull,
+	isNull,
 	or,
 	sql,
 } from "drizzle-orm";
@@ -27,23 +28,39 @@ const getCategoriesSchema = z.object({
 	pageIndex: z.number().default(0),
 	pageSize: z.number().default(10),
 	globalFilter: z.string().optional(),
+	kind: z.enum(["all", "main", "subcategory"]).optional(),
+	parentId: z.string().optional(),
 });
 
 export const getCategories = createServerFn({
 	method: "GET",
 })
-	.validator((data: z.infer<typeof getCategoriesSchema>) => data)
+	.validator((data: z.input<typeof getCategoriesSchema>) =>
+		getCategoriesSchema.parse(data),
+	)
 	.handler(async ({ data }) => {
-		const { pageIndex, pageSize, globalFilter } = data;
+		const { pageIndex, pageSize, globalFilter, kind, parentId } = data;
 		const offset = pageIndex * pageSize;
 
-		const whereClause = globalFilter
-			? ilike(categories.name, `%${globalFilter}%`)
-			: undefined;
+		const conditions = [];
+		const trimmedFilter = globalFilter?.trim();
+		if (trimmedFilter) {
+			conditions.push(ilike(categories.name, `%${trimmedFilter}%`));
+		}
+		if (kind === "main") {
+			conditions.push(isNull(categories.parentId));
+		} else if (kind === "subcategory") {
+			conditions.push(isNotNull(categories.parentId));
+		}
+		if (parentId) {
+			conditions.push(eq(categories.parentId, parentId));
+		}
+
+		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
 		const parentCategories = alias(categories, "parent_categories");
 
-		const [categoryRows, [{ totalCount }]] = await Promise.all([
+		const [categoryRows, [{ totalCount }], [countsRow]] = await Promise.all([
 			db
 				.select({
 					id: categories.id,
@@ -66,11 +83,19 @@ export const getCategories = createServerFn({
 				.select({ totalCount: count(categories.id) })
 				.from(categories)
 				.where(whereClause),
+			db
+				.select({
+					mainCount: sql<number>`count(*) filter (where ${categories.parentId} is null)::int`,
+					subcategoryCount: sql<number>`count(*) filter (where ${categories.parentId} is not null)::int`,
+				})
+				.from(categories),
 		]);
 
 		return {
 			data: categoryRows,
 			rowCount: totalCount,
+			mainCount: Number(countsRow?.mainCount ?? 0),
+			subcategoryCount: Number(countsRow?.subcategoryCount ?? 0),
 		};
 	});
 

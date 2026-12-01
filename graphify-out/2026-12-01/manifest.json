@@ -2730,9 +2730,9 @@
     "semantic_hash": ""
   },
   "scripts/migrate-categories.ts": {
-    "mtime": 1796127556.4483795,
-    "seen": 1796127590.096698,
-    "ast_hash": "213c110edffab9afc08f721e6ccf015b",
+    "mtime": 1796128961.5514755,
+    "seen": 1796128983.971981,
+    "ast_hash": "981270aef94c230e7cd04b862eff6b7e",
     "semantic_hash": ""
   }
 }

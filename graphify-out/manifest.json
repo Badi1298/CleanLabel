@@ -618,9 +618,9 @@
     "semantic_hash": ""
   },
   "src/components/AddCategoryDialog.tsx": {
-    "mtime": 1796062010.26517,
-    "seen": 1796062102.8004549,
-    "ast_hash": "68647df647a17029da2d01b7f23f306b",
+    "mtime": 1796132478.8154192,
+    "seen": 1796132563.566439,
+    "ast_hash": "514a715f86b5f2fc9f7f364e10c116a0",
     "semantic_hash": ""
   },
   "src/components/AddIngredientDialog.tsx": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "src/queries/category-queries.ts": {
-    "mtime": 1796061964.7414424,
-    "seen": 1796062102.8005068,
-    "ast_hash": "806cd8eb35d921927df22682d366cf9b",
+    "mtime": 1796132457.77196,
+    "seen": 1796132563.566494,
+    "ast_hash": "1777dcfe356707ed76b2224c1e98d92b",
     "semantic_hash": ""
   },
   "src/queries/ingredient-queries.ts": {
@@ -678,9 +678,9 @@
     "semantic_hash": ""
   },
   "src/routes/_protected/admin/all-categories.tsx": {
-    "mtime": 1796062078.4164674,
-    "seen": 1796062102.800519,
-    "ast_hash": "f3352b09dbd63f8bd2b20bb1844dc905",
+    "mtime": 1796132557.2352703,
+    "seen": 1796132563.566506,
+    "ast_hash": "b3c53cb4192baddab498dd97d38eba21",
     "semantic_hash": ""
   },
   "src/routes/_protected/admin/all-ingredients.tsx": {
@@ -708,9 +708,9 @@
     "semantic_hash": ""
   },
   "src/server/category-functions.ts": {
-    "mtime": 1796061963.6700625,
-    "seen": 1796062102.8005319,
-    "ast_hash": "b40028d7d0fcc805b4ae57ab596a877b",
+    "mtime": 1796132456.8314583,
+    "seen": 1796132563.566519,
+    "ast_hash": "7801336f8206e920cd149dfd0ebf29b5",
     "semantic_hash": ""
   },
   "src/server/ingredient-functions.ts": {
@@ -2556,9 +2556,9 @@
     "semantic_hash": ""
   },
   "GLOSSARY.md": {
-    "mtime": 1796061867.412423,
-    "seen": 1796062102.800689,
-    "ast_hash": "b9922daec8d0a47b25f43be7eeb6e6ab",
+    "mtime": 1796132445.5534422,
+    "seen": 1796132563.5666728,
+    "ast_hash": "f2f0e734d779318e5c6549765c80f76b",
     "semantic_hash": ""
   },
   "docs/adr/0001-i18n-paraglide-cookie-locale.md": {

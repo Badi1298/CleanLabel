@@ -28,17 +28,25 @@ export function AddCategoryDialog({
 	isOpen,
 	onOpenChange,
 	onSuccess,
+	mode = "any",
+	defaultParentId,
 }: {
 	trigger?: React.ReactNode;
 	categoryToEdit?: any;
 	isOpen?: boolean;
 	onOpenChange?: (open: boolean) => void;
 	onSuccess?: () => void;
+	mode?: "any" | "main" | "subcategory";
+	defaultParentId?: string;
 }) {
 	const [internalOpen, setInternalOpen] = useState(false);
 	const open = isOpen !== undefined ? isOpen : internalOpen;
 	const setOpen = onOpenChange || setInternalOpen;
 	const queryClient = useQueryClient();
+
+	const isEditing = Boolean(categoryToEdit);
+	const showParentSelector = isEditing || mode !== "main";
+	const requireParent = !isEditing && mode === "subcategory";
 
 	const [formData, setFormData] = useState({
 		name: "",
@@ -53,7 +61,7 @@ export function AddCategoryDialog({
 			pageSize: 1000,
 			globalFilter: "",
 		}),
-		enabled: open,
+		enabled: open && showParentSelector,
 	});
 	const topLevelCategories =
 		categoriesResult?.data.filter(
@@ -66,16 +74,24 @@ export function AddCategoryDialog({
 	);
 
 	useEffect(() => {
-		if (categoryToEdit && open) {
+		if (!open) {
+			setFormData({ name: "", iconUrl: "", parentId: "" });
+			return;
+		}
+		if (categoryToEdit) {
 			setFormData({
 				name: categoryToEdit.name || "",
 				iconUrl: categoryToEdit.iconUrl || "",
 				parentId: categoryToEdit.parentId || "",
 			});
-		} else if (!open && !categoryToEdit) {
-			setFormData({ name: "", iconUrl: "", parentId: "" });
+		} else {
+			setFormData({
+				name: "",
+				iconUrl: "",
+				parentId: mode === "subcategory" ? defaultParentId || "" : "",
+			});
 		}
-	}, [categoryToEdit, open]);
+	}, [categoryToEdit, open, mode, defaultParentId]);
 
 	const addCategoryFn = useServerFn(addCategory);
 	const updateCategoryFn = useServerFn(updateCategory);
@@ -83,8 +99,12 @@ export function AddCategoryDialog({
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		e.stopPropagation();
-		if (!formData.name) {
+		if (!formData.name.trim()) {
 			toast.error("Name is required");
+			return;
+		}
+		if (requireParent && !formData.parentId) {
+			toast.error("Main Category is required");
 			return;
 		}
 
@@ -105,10 +125,17 @@ export function AddCategoryDialog({
 					data: {
 						name: formData.name,
 						iconUrl: formData.iconUrl || undefined,
-						parentId: formData.parentId || undefined,
+						parentId:
+							mode === "main" ? undefined : formData.parentId || undefined,
 					},
 				});
-				toast.success("Category added successfully!");
+				toast.success(
+					mode === "main"
+						? "Main Category added successfully!"
+						: mode === "subcategory"
+							? "Subcategory added successfully!"
+							: "Category added successfully!",
+				);
 			}
 			setOpen(false);
 			setFormData({ name: "", iconUrl: "", parentId: "" });
@@ -135,23 +162,53 @@ export function AddCategoryDialog({
 		}
 	};
 
+	const dialogTitle = isEditing
+		? categoryToEdit.parentId
+			? "Edit Subcategory"
+			: "Edit Main Category"
+		: mode === "main"
+			? "Add Main Category"
+			: mode === "subcategory"
+				? "Add Subcategory"
+				: "Add Category";
+
+	const nameLabel =
+		!isEditing && mode === "main"
+			? "Main Category Name"
+			: !isEditing && mode === "subcategory"
+				? "Subcategory Name"
+				: "Category Name";
+
+	const namePlaceholder =
+		!isEditing && mode === "subcategory" ? "e.g. Chips" : "e.g. Snacks";
+
+	const submitLabel = isSubmitting
+		? "Saving..."
+		: isEditing
+			? "Save Changes"
+			: mode === "main"
+				? "Save Main Category"
+				: mode === "subcategory"
+					? "Save Subcategory"
+					: "Save Category";
+
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			{trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>{categoryToEdit ? "Edit" : "Add"} Category</DialogTitle>
+					<DialogTitle>{dialogTitle}</DialogTitle>
 				</DialogHeader>
 				<form onSubmit={handleSubmit} className="space-y-6">
 					<div className="space-y-2">
-						<Label>Category Name</Label>
+						<Label>{nameLabel}</Label>
 						<Input
 							required
 							value={formData.name}
 							onChange={(e) =>
 								setFormData({ ...formData, name: e.target.value })
 							}
-							placeholder="e.g. Snacks"
+							placeholder={namePlaceholder}
 						/>
 					</div>
 					<div className="space-y-2">
@@ -164,39 +221,49 @@ export function AddCategoryDialog({
 							placeholder="https://..."
 						/>
 					</div>
-					<div className="space-y-2">
-						<Label>Main Category</Label>
-						<Select
-							disabled={hasSubcategories}
-							value={formData.parentId || "none"}
-							onValueChange={(val) =>
-								setFormData({
-									...formData,
-									parentId: val === "none" ? "" : val,
-								})
-							}
-						>
-							<SelectTrigger>
-								<SelectValue placeholder="Select main category" />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="none">None (Main Category)</SelectItem>
-								{topLevelCategories.map((c) => (
-									<SelectItem key={c.id} value={c.id}>
-										{c.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						{hasSubcategories && (
-							<p className="text-xs text-muted-foreground">
-								This Main Category has attached Subcategories and cannot be
-								converted into a Subcategory until they are moved or deleted.
-							</p>
-						)}
-					</div>
+					{showParentSelector && (
+						<div className="space-y-2">
+							<Label>Main Category</Label>
+							<Select
+								disabled={hasSubcategories}
+								value={formData.parentId || (requireParent ? "" : "none")}
+								onValueChange={(val) =>
+									setFormData({
+										...formData,
+										parentId: val === "none" ? "" : val,
+									})
+								}
+							>
+								<SelectTrigger>
+									<SelectValue
+										placeholder={
+											requireParent
+												? "Select a main category"
+												: "Select main category"
+										}
+									/>
+								</SelectTrigger>
+								<SelectContent>
+									{!requireParent && (
+										<SelectItem value="none">None (Main Category)</SelectItem>
+									)}
+									{topLevelCategories.map((c) => (
+										<SelectItem key={c.id} value={c.id}>
+											{c.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							{hasSubcategories && (
+								<p className="text-xs text-muted-foreground">
+									This Main Category has attached Subcategories and cannot be
+									converted into a Subcategory until they are moved or deleted.
+								</p>
+							)}
+						</div>
+					)}
 					<Button type="submit" className="w-full" disabled={isSubmitting}>
-						{isSubmitting ? "Saving..." : "Save Category"}
+						{submitLabel}
 					</Button>
 				</form>
 			</DialogContent>
