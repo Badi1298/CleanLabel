@@ -1,11 +1,21 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import {
+	PanelLeftClose,
+	PanelLeftOpen,
+	RotateCcw,
+	ZoomIn,
+	ZoomOut,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ProductForm } from "#/components/ProductForm";
+import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
+import { cn } from "#/lib/utils";
 import { ingredientsQueryOptions } from "#/queries/ingredient-queries";
 import {
 	categoriesQueryOptions,
@@ -69,165 +79,304 @@ function RouteComponent() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 
+	const hasFront = Boolean(product?.imageFrontUrl);
+	const hasBack = Boolean(product?.imageBackUrl);
+	const hasReferencePhotos = hasFront || hasBack;
+	const hasBothReference = hasFront && hasBack;
+
+	const [showReferencePanel, setShowReferencePanel] = useState(true);
+	const [activeReferenceSide, setActiveReferenceSide] = useState<
+		"front" | "back"
+	>(product?.imageBackUrl ? "back" : "front");
+
+	const loadedProductId = product?.id;
+	const productImageBackUrl = product?.imageBackUrl;
+
+	useEffect(() => {
+		if (!loadedProductId) return;
+		setActiveReferenceSide(productImageBackUrl ? "back" : "front");
+	}, [loadedProductId, productImageBackUrl]);
+
+	const resolvedSide: "front" | "back" =
+		activeReferenceSide === "back" && hasBack
+			? "back"
+			: hasFront
+				? "front"
+				: "back";
+	const activeReferenceUrl =
+		resolvedSide === "front" ? product?.imageFrontUrl : product?.imageBackUrl;
+
 	return (
-		<div className="flex justify-center px-4 mt-4 mb-12">
+		<div className="w-full px-4 md:px-6 mt-4 mb-12 flex flex-col items-center">
 			<div
-				className={`grid gap-8 justify-items-center w-full ${product ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}
+				className={cn(
+					"w-full space-y-4",
+					hasReferencePhotos && showReferencePanel ? "max-w-7xl" : "max-w-5xl",
+				)}
 			>
-				{product && (
-					<div className="flex flex-col gap-6 sticky top-4 h-fit">
-						{product.imageFrontUrl && (
-							<div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-900 shadow-sm">
-								<div className="p-2 font-medium border-b border-slate-200 dark:border-slate-800 text-center text-sm text-slate-600 dark:text-slate-300">
-									Front Image (Pan & Zoom)
-								</div>
-								<TransformWrapper>
-									<TransformComponent
-										wrapperStyle={{ width: "100%", height: "100%" }}
-									>
-										<img
-											src={product.imageFrontUrl}
-											alt="Front"
-											className="w-full h-auto object-contain max-h-[40vh]"
-										/>
-									</TransformComponent>
-								</TransformWrapper>
-							</div>
-						)}
-						{product.imageBackUrl && (
-							<div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-900 shadow-sm">
-								<div className="p-2 font-medium border-b border-slate-200 dark:border-slate-800 text-center text-sm text-slate-600 dark:text-slate-300">
-									Back Image (Pan & Zoom)
-								</div>
-								<TransformWrapper>
-									<TransformComponent
-										wrapperStyle={{ width: "100%", height: "100%" }}
-									>
-										<img
-											src={product.imageBackUrl}
-											alt="Back"
-											className="w-full h-auto object-contain max-h-[40vh]"
-										/>
-									</TransformComponent>
-								</TransformWrapper>
-							</div>
-						)}
+				{hasReferencePhotos && (
+					<div className="flex items-center justify-between gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => setShowReferencePanel((prev) => !prev)}
+							className="gap-1.5"
+						>
+							{showReferencePanel ? (
+								<>
+									<PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+									<span>Hide reference photo</span>
+								</>
+							) : (
+								<>
+									<PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+									<span>Show reference photo</span>
+								</>
+							)}
+						</Button>
 					</div>
 				)}
-				<Card className="max-w-7xl w-full">
-					<CardContent>
-						<ProductForm
-							isAdmin={true}
-							categories={categories}
-							stores={stores}
-							ingredients={ingredientsData?.data || []}
-							defaultValues={
-								product
-									? {
-											barcode: product.barcode || "",
-											name: product.name,
-											brand: product.brand,
-											categoryIds:
-												product.productCategories?.map(
-													(pc: any) => pc.categoryId,
-												) || [],
-											ingredientIds:
-												product.productIngredients?.map(
-													(pi: any) => pi.ingredientId,
-												) || [],
-											score: product.score,
-											status: product.status,
-											rawIngredientsText: product.rawIngredientsText || "",
-											highlightedAdditives:
-												product.highlightedAdditives ?? null,
-											imageFront: product.imageFrontUrl || undefined,
-											imageBack: product.imageBackUrl || undefined,
-											storeIds:
-												product.productStores?.map((ps: any) => ps.storeId) ||
-												[],
+
+				<div
+					className={cn(
+						"w-full",
+						hasReferencePhotos && showReferencePanel
+							? "grid grid-cols-1 lg:grid-cols-[340px_1fr] xl:grid-cols-[380px_1fr] gap-6 items-start"
+							: "block",
+					)}
+				>
+					{hasReferencePhotos && showReferencePanel && activeReferenceUrl && (
+						<div className="lg:sticky lg:top-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+							<div className="px-3 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+								<span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+									Reference Photo
+								</span>
+								{hasBothReference ? (
+									<div className="inline-flex items-center gap-1 rounded-lg bg-muted p-0.5">
+										<button
+											type="button"
+											onClick={() => setActiveReferenceSide("front")}
+											className={cn(
+												"px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
+												resolvedSide === "front"
+													? "bg-background text-foreground shadow-2xs"
+													: "text-muted-foreground hover:text-foreground",
+											)}
+										>
+											Front
+										</button>
+										<button
+											type="button"
+											onClick={() => setActiveReferenceSide("back")}
+											className={cn(
+												"px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
+												resolvedSide === "back"
+													? "bg-background text-foreground shadow-2xs"
+													: "text-muted-foreground hover:text-foreground",
+											)}
+										>
+											Back
+										</button>
+									</div>
+								) : (
+									<span className="text-xs font-medium text-muted-foreground">
+										{resolvedSide === "front" ? "Front" : "Back"}
+									</span>
+								)}
+							</div>
+							<div className="relative bg-[#F5F1E8] dark:bg-[#1A2821] min-h-64 flex items-center justify-center overflow-hidden">
+								<TransformWrapper
+									key={`${product?.id ?? "new"}-${resolvedSide}`}
+									initialScale={1}
+									minScale={1}
+									maxScale={5}
+									centerOnInit
+									doubleClick={{ mode: "toggle" }}
+								>
+									{({ zoomIn, zoomOut, resetTransform }) => (
+										<>
+											<TransformComponent
+												wrapperStyle={{ width: "100%", height: "100%" }}
+												contentStyle={{
+													width: "100%",
+													display: "flex",
+													alignItems: "center",
+													justifyContent: "center",
+												}}
+											>
+												<img
+													src={activeReferenceUrl}
+													alt={
+														resolvedSide === "front"
+															? "Front reference"
+															: "Back reference"
+													}
+													className="w-full h-auto max-h-[60vh] object-contain p-2 select-none"
+												/>
+											</TransformComponent>
+											<div className="px-3 py-2 border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 flex items-center justify-between gap-2 w-full">
+												<span className="text-[11px] text-muted-foreground">
+													Drag or scroll to zoom
+												</span>
+												<div className="inline-flex items-center gap-1">
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-xs"
+														aria-label="Zoom out"
+														onClick={() => zoomOut()}
+													>
+														<ZoomOut className="w-3.5 h-3.5" />
+													</Button>
+													<Button
+														type="button"
+														variant="ghost"
+														size="xs"
+														aria-label="Reset zoom"
+														onClick={() => resetTransform()}
+													>
+														<RotateCcw className="w-3 h-3" />
+														<span>Reset</span>
+													</Button>
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-xs"
+														aria-label="Zoom in"
+														onClick={() => zoomIn()}
+													>
+														<ZoomIn className="w-3.5 h-3.5" />
+													</Button>
+												</div>
+											</div>
+										</>
+									)}
+								</TransformWrapper>
+							</div>
+						</div>
+					)}
+					<Card className="w-full min-w-0">
+						<CardContent>
+							<ProductForm
+								isAdmin={true}
+								categories={categories}
+								stores={stores}
+								ingredients={ingredientsData?.data || []}
+								defaultValues={
+									product
+										? {
+												barcode: product.barcode || "",
+												name: product.name,
+												brand: product.brand,
+												categoryIds:
+													product.productCategories?.map(
+														(pc: any) => pc.categoryId,
+													) || [],
+												ingredientIds:
+													product.productIngredients?.map(
+														(pi: any) => pi.ingredientId,
+													) || [],
+												score: product.score,
+												status: product.status,
+												rawIngredientsText: product.rawIngredientsText || "",
+												highlightedAdditives:
+													product.highlightedAdditives ?? null,
+												imageFront: product.imageFrontUrl || undefined,
+												imageBack: product.imageBackUrl || undefined,
+												storeIds:
+													product.productStores?.map((ps: any) => ps.storeId) ||
+													[],
+											}
+										: undefined
+								}
+								onSubmit={async (values) => {
+									if (!values.storeIds || values.storeIds.length === 0) {
+										toast.error("Please select at least one store.");
+										return;
+									}
+
+									try {
+										if (product) {
+											await updateProductFn({
+												data: {
+													id: product.id,
+													...values,
+													categoryIds: values.categoryIds,
+													imageFrontUrl:
+														values.imageFront === null
+															? null
+															: typeof values.imageFront === "string"
+																? values.imageFront
+																: undefined,
+													imageBackUrl:
+														values.imageBack === null
+															? null
+															: typeof values.imageBack === "string"
+																? values.imageBack
+																: undefined,
+													storeIds: values.storeIds,
+													ingredientIds: values.ingredientIds,
+													highlightedAdditives: values.highlightedAdditives,
+												},
+											});
+											toast.success("Product updated successfully!");
+										} else {
+											await addProductFn({
+												data: {
+													barcode: values.barcode,
+													name: values.name,
+													brand: values.brand,
+													categoryIds: values.categoryIds,
+													score: values.score,
+													status: values.status || "approved",
+													rawIngredientsText: values.rawIngredientsText,
+													highlightedAdditives: values.highlightedAdditives,
+													imageFrontUrl:
+														typeof values.imageFront === "string"
+															? values.imageFront
+															: undefined,
+													imageBackUrl:
+														typeof values.imageBack === "string"
+															? values.imageBack
+															: undefined,
+													storeIds: values.storeIds,
+													ingredientIds: values.ingredientIds,
+												},
+											});
+											toast.success("Product created successfully!");
 										}
-									: undefined
-							}
-							onSubmit={async (values) => {
-								if (!values.storeIds || values.storeIds.length === 0) {
-									toast.error("Please select at least one store.");
-									return;
-								}
 
-								try {
-									if (product) {
-										await updateProductFn({
-											data: {
-												id: product.id,
-												...values,
-												categoryIds: values.categoryIds,
-												imageFrontUrl:
-													typeof values.imageFront === "string"
-														? values.imageFront
-														: undefined,
-												imageBackUrl:
-													typeof values.imageBack === "string"
-														? values.imageBack
-														: undefined,
-												storeIds: values.storeIds,
-												ingredientIds: values.ingredientIds,
-												highlightedAdditives: values.highlightedAdditives,
-											},
-										});
-										toast.success("Product updated successfully!");
-									} else {
-										await addProductFn({
-											data: {
-												barcode: values.barcode,
-												name: values.name,
-												brand: values.brand,
-												categoryIds: values.categoryIds,
-												score: values.score,
-												status: values.status || "approved",
-												rawIngredientsText: values.rawIngredientsText,
-												highlightedAdditives: values.highlightedAdditives,
-												imageFrontUrl:
-													typeof values.imageFront === "string"
-														? values.imageFront
-														: undefined,
-												imageBackUrl:
-													typeof values.imageBack === "string"
-														? values.imageBack
-														: undefined,
-												storeIds: values.storeIds,
-												ingredientIds: values.ingredientIds,
-											},
-										});
-										toast.success("Product created successfully!");
-									}
-
-									queryClient.invalidateQueries({ queryKey: ["homeData"] });
-									queryClient.invalidateQueries({ queryKey: ["allProducts"] });
-									queryClient.invalidateQueries({
-										queryKey: ["searchResults"],
-									});
-									queryClient.invalidateQueries({ queryKey: ["categories"] });
-									queryClient.invalidateQueries({
-										queryKey: ["activeCategories"],
-									});
-									if (product) {
+										queryClient.invalidateQueries({ queryKey: ["homeData"] });
 										queryClient.invalidateQueries({
-											queryKey: ["productDetails", product.id],
+											queryKey: ["allProducts"],
 										});
 										queryClient.invalidateQueries({
-											queryKey: ["product", product.id],
+											queryKey: ["searchResults"],
 										});
-									}
+										queryClient.invalidateQueries({ queryKey: ["categories"] });
+										queryClient.invalidateQueries({
+											queryKey: ["activeCategories"],
+										});
+										if (product) {
+											queryClient.invalidateQueries({
+												queryKey: ["productDetails", product.id],
+											});
+											queryClient.invalidateQueries({
+												queryKey: ["product", product.id],
+											});
+										}
 
-									router.history.back();
-								} catch (e) {
-									console.error(e);
-									toast.error("Failed to submit product.");
-								}
-							}}
-						/>
-					</CardContent>
-				</Card>
+										router.history.back();
+									} catch (e) {
+										console.error(e);
+										toast.error("Failed to submit product.");
+									}
+								}}
+							/>
+						</CardContent>
+					</Card>
+				</div>
 			</div>
 		</div>
 	);

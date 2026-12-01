@@ -9,9 +9,10 @@ import { useServerFn } from "@tanstack/react-start";
 import type { PaginationState } from "@tanstack/react-table";
 import {
 	columnFilteringFeature,
+	columnPinningFeature,
+	columnSizingFeature,
 	columnVisibilityFeature,
 	createColumnHelper,
-	flexRender,
 	globalFilteringFeature,
 	rowPaginationFeature,
 	tableFeatures,
@@ -21,6 +22,11 @@ import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
+	AdminDataTable,
+	AdminTablePagination,
+	DeleteIconButton,
+} from "#/components/admin/AdminDataTable";
+import {
 	AlertDialog,
 	AlertDialogAction,
 	AlertDialogCancel,
@@ -29,7 +35,6 @@ import {
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
-	AlertDialogTrigger,
 } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -47,7 +52,13 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "#/components/ui/tooltip";
 import { useDebounce } from "#/hooks/use-debounce";
+import { usePersistedColumnVisibility } from "#/hooks/use-persisted-column-visibility";
 import { allProductsQueryOptions } from "#/queries/product-queries";
 import { storesQueryOptions } from "#/queries/store-queries";
 import { deleteProduct, type getAllProducts } from "#/server/product-functions";
@@ -79,10 +90,14 @@ type ProductData = NonNullable<
 	Awaited<ReturnType<typeof getAllProducts>>["data"]
 >[0];
 
+const EMPTY_PRODUCTS: ProductData[] = [];
+
 const features = tableFeatures({
 	columnFilteringFeature,
 	globalFilteringFeature,
 	columnVisibilityFeature,
+	columnPinningFeature,
+	columnSizingFeature,
 	rowPaginationFeature,
 });
 const columnHelper = createColumnHelper<typeof features, ProductData>();
@@ -107,9 +122,13 @@ function RouteComponent() {
 	const [statusFilter, setStatusFilter] = useState<string>("all");
 	const [storeFilter, setStoreFilter] = useState<string>("all");
 	const [additivesFilter, setAdditivesFilter] = useState<string>("all");
-	const [columnVisibility, setColumnVisibility] = useState<
-		Record<string, boolean>
-	>({});
+	const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
+		"admin:all-products:columnVisibility",
+	);
+	const [deletingProduct, setDeletingProduct] = useState<{
+		id: string;
+		name: string;
+	} | null>(null);
 
 	const queryArgs = useMemo(
 		() => ({
@@ -136,6 +155,7 @@ function RouteComponent() {
 		mutationFn: (id: string) => deleteProductFn({ data: { id } }),
 		onSuccess: () => {
 			toast.success("Product deleted successfully!");
+			setDeletingProduct(null);
 			queryClient.invalidateQueries({ queryKey: ["allProducts"] });
 			queryClient.invalidateQueries({ queryKey: ["homeData"] });
 			queryClient.invalidateQueries({ queryKey: ["searchResults"] });
@@ -156,11 +176,19 @@ function RouteComponent() {
 				header: "Name",
 				enableColumnFilter: false,
 				enableHiding: false,
-				cell: (info) => (
-					<span className="font-medium text-slate-900 dark:text-slate-100">
-						{info.getValue()}
-					</span>
-				),
+				cell: (info) => {
+					const name = info.getValue();
+					return (
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<span className="block max-w-[230px] truncate font-medium text-slate-900 dark:text-slate-100">
+									{name}
+								</span>
+							</TooltipTrigger>
+							<TooltipContent>{name}</TooltipContent>
+						</Tooltip>
+					);
+				},
 			}),
 			columnHelper.accessor((row) => row.categories, {
 				id: "categories",
@@ -179,26 +207,37 @@ function RouteComponent() {
 						);
 
 					const displayCategories = categories.slice(0, 2);
-					const remainingCount = categories.length - 2;
+					const remainingCategories = categories.slice(2);
 
 					return (
-						<div className="flex flex-wrap gap-1">
+						<div className="flex flex-wrap gap-1 max-w-[220px]">
 							{displayCategories.map((c) => (
-								<Badge
-									key={c.id}
-									variant="secondary"
-									className="font-normal text-xs whitespace-nowrap"
-								>
-									{c.name}
-								</Badge>
+								<Tooltip key={c.id}>
+									<TooltipTrigger asChild>
+										<Badge
+											variant="secondary"
+											className="font-normal text-xs max-w-[175px] truncate inline-block align-bottom"
+										>
+											{c.name}
+										</Badge>
+									</TooltipTrigger>
+									<TooltipContent>{c.name}</TooltipContent>
+								</Tooltip>
 							))}
-							{remainingCount > 0 && (
-								<Badge
-									variant="outline"
-									className="font-normal text-xs whitespace-nowrap text-slate-500"
-								>
-									+{remainingCount} more
-								</Badge>
+							{remainingCategories.length > 0 && (
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Badge
+											variant="outline"
+											className="font-normal text-xs whitespace-nowrap text-slate-500"
+										>
+											+{remainingCategories.length} more
+										</Badge>
+									</TooltipTrigger>
+									<TooltipContent>
+										{remainingCategories.map((c) => c.name).join(", ")}
+									</TooltipContent>
+								</Tooltip>
 							)}
 						</div>
 					);
@@ -222,26 +261,37 @@ function RouteComponent() {
 					}
 
 					const displayStores = stores.slice(0, 2);
-					const remainingCount = stores.length - 2;
+					const remainingStores = stores.slice(2);
 
 					return (
-						<div className="flex flex-wrap gap-1">
+						<div className="flex flex-wrap gap-1 max-w-[170px]">
 							{displayStores.map((s) => (
-								<Badge
-									key={s.id}
-									variant="secondary"
-									className="font-normal text-xs whitespace-nowrap"
-								>
-									{s.name}
-								</Badge>
+								<Tooltip key={s.id}>
+									<TooltipTrigger asChild>
+										<Badge
+											variant="secondary"
+											className="font-normal text-xs max-w-[130px] truncate inline-block align-bottom"
+										>
+											{s.name}
+										</Badge>
+									</TooltipTrigger>
+									<TooltipContent>{s.name}</TooltipContent>
+								</Tooltip>
 							))}
-							{remainingCount > 0 && (
-								<Badge
-									variant="outline"
-									className="font-normal text-xs whitespace-nowrap text-slate-500"
-								>
-									+{remainingCount} more
-								</Badge>
+							{remainingStores.length > 0 && (
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Badge
+											variant="outline"
+											className="font-normal text-xs whitespace-nowrap text-slate-500"
+										>
+											+{remainingStores.length} more
+										</Badge>
+									</TooltipTrigger>
+									<TooltipContent>
+										{remainingStores.map((s) => s.name).join(", ")}
+									</TooltipContent>
+								</Tooltip>
 							)}
 						</div>
 					);
@@ -262,6 +312,7 @@ function RouteComponent() {
 										? "default"
 										: "secondary"
 							}
+							className="whitespace-nowrap"
 						>
 							{status.replace("_", " ")}
 						</Badge>
@@ -310,64 +361,52 @@ function RouteComponent() {
 				enableColumnFilter: false,
 				cell: (info) => {
 					const date = new Date(info.getValue());
-					return date.toLocaleDateString("en-US");
+					return (
+						<span className="whitespace-nowrap tabular-nums">
+							{date.toLocaleDateString("en-US")}
+						</span>
+					);
 				},
 			}),
 			columnHelper.display({
 				id: "actions",
+				size: 112,
 				header: () => <div className="text-right">Actions</div>,
 				enableColumnFilter: false,
 				enableHiding: false,
 				cell: (info) => (
-					<div className="flex justify-end items-center gap-2">
-						<Link
-							to="/admin/add-product"
-							search={{ productId: info.row.original.product.id }}
-							className="text-sm font-medium hover:underline flex items-center justify-center h-8 px-3"
-						>
-							Review
-						</Link>
-						<AlertDialog>
-							<AlertDialogTrigger asChild>
-								<Button
-									variant="ghost"
-									size="sm"
-									className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
-								>
-									Delete
-								</Button>
-							</AlertDialogTrigger>
-							<AlertDialogContent>
-								<AlertDialogHeader>
-									<AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-									<AlertDialogDescription>
-										This action cannot be undone. This will permanently delete
-										the product.
-									</AlertDialogDescription>
-								</AlertDialogHeader>
-								<AlertDialogFooter>
-									<AlertDialogCancel>Cancel</AlertDialogCancel>
-									<AlertDialogAction
-										onClick={() =>
-											deleteMutation.mutate(info.row.original.product.id)
-										}
-									>
-										Delete
-									</AlertDialogAction>
-								</AlertDialogFooter>
-							</AlertDialogContent>
-						</AlertDialog>
+					<div className="flex justify-end items-center gap-1 whitespace-nowrap">
+						<Button variant="ghost" size="sm" className="h-8 px-2.5" asChild>
+							<Link
+								to="/admin/add-product"
+								search={{ productId: info.row.original.product.id }}
+							>
+								Review
+							</Link>
+						</Button>
+						<DeleteIconButton
+							label="Delete product"
+							onClick={() =>
+								setDeletingProduct({
+									id: info.row.original.product.id,
+									name: info.row.original.product.name,
+								})
+							}
+						/>
 					</div>
 				),
 			}),
 		],
-		[deleteMutation.mutate],
+		[],
 	);
 
 	const table = useTable<typeof features, ProductData>({
 		features,
-		data: result?.data ?? [],
+		data: result?.data ?? EMPTY_PRODUCTS,
 		columns: columns as any,
+		initialState: {
+			columnPinning: { start: [], end: ["actions"] },
+		},
 		state: {
 			pagination,
 			globalFilter: debouncedSearch,
@@ -381,7 +420,7 @@ function RouteComponent() {
 	});
 
 	return (
-		<div className="min-w-0 w-full p-4 md:p-8 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+		<div className="min-w-0 w-full p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-4">
 				<div className="flex flex-wrap items-center gap-4 w-full xl:w-auto">
 					<div className="relative w-full sm:w-64">
@@ -501,95 +540,57 @@ function RouteComponent() {
 				</div>
 			</div>
 
-			<div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-				<div className="overflow-x-auto">
-					<table className="w-full min-w-200 text-sm text-left">
-						<thead className="text-xs text-slate-500 dark:text-slate-400 uppercase bg-slate-50/50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
-							{table.getHeaderGroups().map((headerGroup) => (
-								<tr key={headerGroup.id}>
-									{headerGroup.headers.map((header) => {
-										const widthClass =
-											{
-												name: "w-[26%]",
-												categories: "w-[18%]",
-												stores: "w-[16%]",
-												status: "w-[10%]",
-												additives: "w-[10%]",
-												date: "w-[10%]",
-												actions: "w-[10%]",
-											}[header.id] || "";
-										return (
-											<th
-												key={header.id}
-												className={`px-6 py-4 font-medium ${widthClass}`}
-											>
-												{header.isPlaceholder
-													? null
-													: flexRender(
-															header.column.columnDef.header,
-															header.getContext(),
-														)}
-											</th>
-										);
-									})}
-								</tr>
-							))}
-						</thead>
-						<tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-							{table.getRowModel().rows.length > 0 ? (
-								table.getRowModel().rows.map((row) => (
-									<tr
-										key={row.id}
-										className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-									>
-										{row.getVisibleCells().map((cell: any) => (
-											<td key={cell.id} className="px-6 py-4 whitespace-nowrap">
-												{flexRender(
-													cell.column.columnDef.cell,
-													cell.getContext(),
-												)}
-											</td>
-										))}
-									</tr>
-								))
+			<AdminDataTable
+				table={table}
+				emptyMessage="No products waiting for review."
+				footer={
+					<AdminTablePagination
+						pageIndex={pagination.pageIndex}
+						pageCount={table.getPageCount()}
+						canPreviousPage={table.getCanPreviousPage()}
+						canNextPage={table.getCanNextPage()}
+						onPreviousPage={() => table.previousPage()}
+						onNextPage={() => table.nextPage()}
+					/>
+				}
+			/>
+
+			<AlertDialog
+				open={!!deletingProduct}
+				onOpenChange={(open) => {
+					if (!open) setDeletingProduct(null);
+				}}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+						<AlertDialogDescription>
+							This action cannot be undone. This will permanently delete{" "}
+							{deletingProduct ? (
+								<strong>{deletingProduct.name}</strong>
 							) : (
-								<tr>
-									<td
-										colSpan={columns.length}
-										className="px-6 py-12 text-center text-slate-500 dark:text-slate-400"
-									>
-										No products waiting for review.
-									</td>
-								</tr>
+								"the product"
 							)}
-						</tbody>
-					</table>
-				</div>
-				<div className="p-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between bg-slate-50/50 dark:bg-slate-900/50 gap-4">
-					<div className="flex gap-2">
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => table.previousPage()}
-							disabled={!table.getCanPreviousPage()}
+							.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel disabled={deleteMutation.isPending}>
+							Cancel
+						</AlertDialogCancel>
+						<AlertDialogAction
+							disabled={deleteMutation.isPending}
+							onClick={() => {
+								if (deletingProduct) {
+									deleteMutation.mutate(deletingProduct.id);
+								}
+							}}
 						>
-							Prev
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => table.nextPage()}
-							disabled={!table.getCanNextPage()}
-						>
-							Next
-						</Button>
-					</div>
-					<span className="text-sm font-medium text-slate-500 dark:text-slate-400 tracking-wider">
-						PAGE {pagination.pageIndex + 1} /{" "}
-						{Math.max(1, table.getPageCount()).toLocaleString()}
-					</span>
-				</div>
-			</div>
+							{deleteMutation.isPending ? "Deleting..." : "Delete"}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</div>
 	);
 }

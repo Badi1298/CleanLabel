@@ -303,6 +303,33 @@ dialog::backdrop {
   }
 }
 
+/* Admin data tables: visible slim scrollbar when horizontal overflow occurs */
+.admin-table-scroll {
+  --scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+  --scrollbar-track: color-mix(in srgb, var(--muted) 60%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.admin-table-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.admin-table-scroll::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+.admin-table-scroll::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+.admin-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
 /* Progressive PWA install reveal utilities */
 .pwa-install-slot {
   opacity: 0;

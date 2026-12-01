@@ -1,10 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import {
+	columnPinningFeature,
+	columnSizingFeature,
+	createColumnHelper,
+	tableFeatures,
+	useTable,
+} from "@tanstack/react-table";
 import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AddStoreDialog } from "#/components/AddStoreDialog";
+import {
+	AdminDataTable,
+	DeleteIconButton,
+} from "#/components/admin/AdminDataTable";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -18,7 +29,7 @@ import {
 	storeExclusiveProductsQueryOptions,
 	storesQueryOptions,
 } from "#/queries/store-queries";
-import { deleteStore } from "#/server/store-functions";
+import { deleteStore, type getStores } from "#/server/store-functions";
 
 export const Route = createFileRoute("/_protected/admin/all-stores")({
 	component: RouteComponent,
@@ -29,6 +40,16 @@ export const Route = createFileRoute("/_protected/admin/all-stores")({
 		});
 	},
 });
+
+type StoreData = NonNullable<Awaited<ReturnType<typeof getStores>>>[0];
+
+const EMPTY_STORES: StoreData[] = [];
+
+const features = tableFeatures({
+	columnPinningFeature,
+	columnSizingFeature,
+});
+const columnHelper = createColumnHelper<typeof features, StoreData>();
 
 function DeleteStoreDialog({
 	store,
@@ -180,8 +201,73 @@ function RouteComponent() {
 
 	const { data: storesData, refetch } = useQuery(storesQueryOptions());
 
+	const columns = useMemo(
+		() => [
+			columnHelper.accessor("name", {
+				id: "name",
+				header: "Name",
+				cell: (info) => (
+					<span className="font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
+						{info.getValue()}
+					</span>
+				),
+			}),
+			columnHelper.accessor("logoUrl", {
+				id: "logo",
+				header: "Logo",
+				cell: (info) => {
+					const logoUrl = info.getValue();
+					return logoUrl ? (
+						<img
+							src={logoUrl}
+							alt={`${info.row.original.name} logo`}
+							className="h-8 w-auto object-contain"
+						/>
+					) : (
+						<span className="text-slate-400">-</span>
+					);
+				},
+			}),
+			columnHelper.display({
+				id: "actions",
+				size: 104,
+				header: () => <div className="text-right">Actions</div>,
+				cell: (info) => (
+					<div className="flex justify-end items-center gap-1 whitespace-nowrap">
+						<Button
+							variant="ghost"
+							size="sm"
+							className="h-8 px-2.5"
+							onClick={() => {
+								setEditingStore(info.row.original);
+								setIsOpen(true);
+							}}
+						>
+							Edit
+						</Button>
+						<DeleteIconButton
+							label="Delete store"
+							onClick={() => setDeletingStore(info.row.original)}
+						/>
+					</div>
+				),
+			}),
+		],
+		[],
+	);
+
+	const table = useTable<typeof features, StoreData>({
+		features,
+		data: storesData ?? EMPTY_STORES,
+		columns: columns as any,
+		initialState: {
+			columnPinning: { start: [], end: ["actions"] },
+		},
+		getRowId: (row) => row.id,
+	});
+
 	return (
-		<div className="min-w-0 w-full p-4 md:p-8 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+		<div className="min-w-0 w-full p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			<div className="flex justify-between items-center mb-6">
 				<h1 className="text-2xl font-bold">Stores</h1>
 				<AddStoreDialog
@@ -207,67 +293,7 @@ function RouteComponent() {
 				onSuccess={refetch}
 			/>
 
-			<div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden w-full">
-				<div className="overflow-x-auto w-full">
-					<table className="w-full text-sm text-left">
-						<thead className="bg-slate-50 dark:bg-slate-800">
-							<tr>
-								<th className="px-6 py-4 font-medium">Name</th>
-								<th className="px-6 py-4 font-medium">Logo</th>
-								<th className="px-6 py-4 font-medium text-right">Actions</th>
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-							{storesData?.map((store) => (
-								<tr key={store.id}>
-									<td className="px-6 py-4">{store.name}</td>
-									<td className="px-6 py-4">
-										{store.logoUrl ? (
-											<img
-												src={store.logoUrl}
-												alt={`${store.name} logo`}
-												className="h-8 w-auto object-contain"
-											/>
-										) : (
-											"-"
-										)}
-									</td>
-									<td className="px-6 py-4 text-right">
-										<Button
-											variant="ghost"
-											size="sm"
-											onClick={() => {
-												setEditingStore(store);
-												setIsOpen(true);
-											}}
-										>
-											Edit
-										</Button>
-										<Button
-											variant="ghost"
-											size="sm"
-											className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
-											onClick={() => setDeletingStore(store)}
-										>
-											Delete
-										</Button>
-									</td>
-								</tr>
-							))}
-							{(!storesData || storesData.length === 0) && (
-								<tr>
-									<td
-										colSpan={3}
-										className="px-6 py-12 text-center text-slate-500"
-									>
-										No stores found.
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
-			</div>
+			<AdminDataTable table={table} emptyMessage="No stores found." />
 		</div>
 	);
 }

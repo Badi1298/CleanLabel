@@ -6,12 +6,12 @@
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 5, .ico 1, .css 1)
 
 ## Summary
-- 4813 nodes · 6835 edges · 307 communities (291 shown, 16 thin omitted)
+- 4812 nodes · 6833 edges · 304 communities (288 shown, 16 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 76 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6baabed4`
+- Built from commit: `a1343075`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,7 +20,7 @@
 - auth-fields.tsx
 - search-functions.ts
 - dependencies
-- react
+- admin/add-product.tsx
 - organization-best-practices/SKILL.md
 - better-auth-security-best-practices/SKILL.md
 - routeTree.gen.ts
@@ -43,21 +43,21 @@
 - ro.json
 - Performance
 - hero-phone-demo.tsx
-- lucide-react
+- profile.tsx
 - During the session
 - category-icon.tsx
-- profile.tsx
+- utils.ts
 - additive-highlighting.ts
 - safe-envs.ts
 - 0001_nice_rockslide.sql
-- pwa-install.tsx
-- stores.tsx
+- 0002. Unified PWA Scope with Client-Side Standalone Gating and Progressive Install
+- react
 - 3. Advanced Session Management
 - AGENTS.md
 - JavaScript
 - migrate-categories.ts
 - Ask Questions & Challenge Assumptions
-- src_paraglide_messages
+- @tanstack/react-query
 - Dos and Don'ts
 - product-functions.ts
 - rules/graphify.md
@@ -74,11 +74,10 @@
 - Dos and Don'ts
 - HTML
 - index.ts
-- metodologie.tsx
+- store-functions.ts
 - .prompt
 - admin/index.tsx
 - Detailed Guidelines
-- auth-shell.tsx
 - Language Model
 - Dark mode
 - How to implement
@@ -87,7 +86,6 @@
 - settings.json
 - Agentic JavaScript Tools
 - Guidelines
-- category-functions.ts
 - 0001. Bilingual i18n with Paraglide JS and Cookie-Only Locale Routing
 - Implementation with `<dialog>`
 - How to implement
@@ -100,7 +98,7 @@
 - Build a carousel
 - Fallback strategies
 - Custom text decorations
-- language-switcher.tsx
+- i18n.ts
 - Implementation Steps
 - Fallback strategies
 - Scrollability Affordance Hints
@@ -174,7 +172,7 @@
 - Styling Checkboxes
 - Expose canvas content to browser features
 - Implementation
-- landing-data.ts
+- @tanstack/react-router
 - Language Detection
 - Fallback strategies
 - Overflow Clipping Control
@@ -287,7 +285,6 @@
 - Fallback strategies
 - Theming browser-generated UI
 - Customize the color or thickness of a scrollbar
-- analytics-client.ts
 - 12. Modals and Native Dialogs
 - 7. Forms and Input Controls
 - 8. Live Regions
@@ -308,7 +305,7 @@
 - Platform Controls Dismiss Dialog
 - router.tsx
 - ProductForm.tsx
-- analytics-queries.ts
+- analytics-functions.ts
 - ensureSession
 - store-submissions.tsx
 - Use Existing & Official shadcn/ui Components
@@ -329,8 +326,6 @@
 10. `sonner` - 25 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `1. Reuse Existing Project Components First` --references--> `cn()`  [INFERRED]
-  .agents/rules/shadcn-ui.md → src/lib/utils.ts
 - `4. Manage Focus and Scroll Container Semantics` --references--> `Home()`  [INFERRED]
   .agents/skills/modern-web-guidance/guides/ui-atoms/scroll-position-aware-elements.md → src/routes/_protected/_public/index.tsx
 - `Commands, links, and what makes a menu` --references--> `Home()`  [INFERRED]
@@ -339,15 +334,17 @@
   .agents/skills/modern-web-guidance/guides/ui-components/menu.md → src/routes/_protected/_public/index.tsx
 - `Fallbacks & browser support for `focusgroup`` --references--> `Home()`  [INFERRED]
   .agents/skills/modern-web-guidance/guides/ui-components/toolbar.md → src/routes/_protected/_public/index.tsx
+- `1. Reuse Existing Project Components First` --references--> `cn()`  [INFERRED]
+  .agents/rules/shadcn-ui.md → src/lib/utils.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (307 total, 16 thin omitted)
+## Communities (304 total, 16 thin omitted)
 
 ### Community 0 - "all-categories.tsx"
-Cohesion: 0.09
-Nodes (41): @tanstack/react-start, @tanstack/react-table, AddCategoryDialog(), Input(), Select(), SelectContent(), SelectItem(), SelectTrigger() (+33 more)
+Cohesion: 0.07
+Nodes (52): @tanstack/react-table, AddCategoryDialog(), DropdownMenuCheckboxItem(), Select(), SelectContent(), SelectItem(), SelectTrigger(), SelectValue() (+44 more)
 
 ### Community 1 - "auth-fields.tsx"
 Cohesion: 0.14
@@ -361,9 +358,9 @@ Nodes (14): SearchCategorySectionsArgs, SearchOptionsArgs, searchQueryOptions(),
 Cohesion: 0.05
 Nodes (40): dependencies, @aws-sdk/client-s3, @aws-sdk/s3-request-presigner, @base-ui/react, better-auth, browser-image-compression, class-variance-authority, clsx (+32 more)
 
-### Community 4 - "react"
-Cohesion: 0.13
-Nodes (25): react, CategoryItem, CategoryNavList(), CategoryNavListProps, MobileCategoryDrawer(), MobileCategoryDrawerProps, SearchBarProps, MobileStoreDrawer() (+17 more)
+### Community 4 - "admin/add-product.tsx"
+Cohesion: 0.09
+Nodes (39): react-zoom-pan-pinch, ActiveCategoriesFilters, activeCategoriesQueryOptions(), allProductsQueryOptions(), categoriesQueryOptions(), productAlternativesQueryOptions(), productDetailsQueryOptions(), ProductQueryArgs (+31 more)
 
 ### Community 5 - "organization-best-practices/SKILL.md"
 Cohesion: 0.06
@@ -375,11 +372,11 @@ Nodes (30): Account Enumeration Prevention, Background Tasks, Complete Security 
 
 ### Community 7 - "routeTree.gen.ts"
 Cohesion: 0.04
-Nodes (55): auth, homeQueryOptions(), Route, Route, Route, Route, Route, Route (+47 more)
+Nodes (54): homeQueryOptions(), Route, Route, Route, Route, Route, Route, Route (+46 more)
 
 ### Community 8 - "package.json"
 Cohesion: 0.05
-Nodes (42): imports, name, pnpm, onlyBuiltDependencies, private, type, @aws-sdk/client-s3, @aws-sdk/s3-request-presigner (+34 more)
+Nodes (41): imports, name, pnpm, onlyBuiltDependencies, private, type, @aws-sdk/client-s3, @aws-sdk/s3-request-presigner (+33 more)
 
 ### Community 9 - "Neon"
 Cohesion: 0.07
@@ -398,8 +395,8 @@ Cohesion: 0.09
 Nodes (22): source, assist, actions, files, ignoreUnknown, includes, formatter, enabled (+14 more)
 
 ### Community 13 - "app-schema.ts"
-Cohesion: 0.07
-Nodes (31): appInstallPlatformEnum, categories, categoriesRelations, ingredients, ingredientsRelations, offCategoryMappingsRelations, offIngredientMappingsRelations, productCategoriesRelations (+23 more)
+Cohesion: 0.09
+Nodes (24): ref_drizzle_orm_pg_core, appInstallPlatformEnum, categories, categoriesRelations, ingredientsRelations, offCategoryMappingsRelations, offIngredientMappingsRelations, productCategories (+16 more)
 
 ### Community 14 - "Create Auth Skill"
 Cohesion: 0.10
@@ -450,12 +447,12 @@ Cohesion: 0.05
 Nodes (42): Code Examples, Code Examples, Code Examples, Code Examples, Code Examples, Code Examples, Code Examples, Code Examples (+34 more)
 
 ### Community 27 - "hero-phone-demo.tsx"
-Cohesion: 0.15
-Nodes (15): src_assets_bronze_badge, src_assets_gold_badge, src_assets_silver_badge, DemoPhase, DemoState, getChapterIndex(), getNextDemoState(), HeroPhoneDemo() (+7 more)
+Cohesion: 0.13
+Nodes (18): ADAPTIVE_IMG_SIZE, BrandLogo(), BrandLogoProps, DARK_IMG_SIZE, PILL_PADDING, DemoPhase, DemoState, getChapterIndex() (+10 more)
 
-### Community 28 - "lucide-react"
-Cohesion: 0.21
-Nodes (17): lucide-react, AddStoreDialog(), GuideStep, ScannerDialogProps, Button(), buttonVariants, Dialog(), DialogClose() (+9 more)
+### Community 28 - "profile.tsx"
+Cohesion: 0.13
+Nodes (28): cmdk, sonner, @tanstack/react-start, AddStoreDialog(), getGuideContent(), GuideStep, PwaInstallDialog(), ScannerDialogProps (+20 more)
 
 ### Community 29 - "During the session"
 Cohesion: 0.09
@@ -465,29 +462,29 @@ Nodes (19): ADR Format, Numbering, Optional sections, Template, What qualifies, 
 Cohesion: 0.12
 Nodes (19): src_assets_pickitwell_icons_01_cereale_paste_panificatie, src_assets_pickitwell_icons_02_lactate_alternative, src_assets_pickitwell_icons_03_sosuri_tartinabile, src_assets_pickitwell_icons_04_gustari_dulciuri, src_assets_pickitwell_icons_05_bauturi, src_assets_pickitwell_icons_06_ingrediente_gatit, src_assets_pickitwell_icons_07_conserve_mancaruri_gata, src_assets_pickitwell_icons_08_carne_mezeluri (+11 more)
 
-### Community 31 - "profile.tsx"
-Cohesion: 0.07
-Nodes (47): HighlightedIngredientsText(), ProductCard(), ProductCardProps, StoreChip(), StoreInfo, ProductReportErrorDialog(), validateDetails(), validateEmail() (+39 more)
+### Community 31 - "utils.ts"
+Cohesion: 0.08
+Nodes (39): ProductCard(), ProductCardProps, StoreChip(), StoreInfo, ProductReportErrorDialog(), validateDetails(), validateEmail(), getPaletteForStore() (+31 more)
 
 ### Community 32 - "additive-highlighting.ts"
-Cohesion: 0.17
-Nodes (22): ProductForm(), detectAdditiveCandidates(), escapeRegex(), expandECodeInterval(), findBoundarySafeMatches(), FOLD_CHAR_MAP, foldDiacritics1To1(), FUNCTIONAL_CLASS_PATTERNS (+14 more)
+Cohesion: 0.16
+Nodes (21): HighlightedIngredientsText(), ProductForm(), detectAdditiveCandidates(), escapeRegex(), expandECodeInterval(), findBoundarySafeMatches(), FOLD_CHAR_MAP, foldDiacritics1To1() (+13 more)
 
 ### Community 33 - "safe-envs.ts"
-Cohesion: 0.15
-Nodes (23): ref_better_auth_adapters_drizzle, ref_better_auth_tanstack_start, getServerEnv(), TODO: Wire up transactional email provider (e.g. Resend / Postmark) to send…, getProductUploadUrls, getUploadUrlsSchema, generatePresignedUploadUrl(), s3 (+15 more)
+Cohesion: 0.13
+Nodes (26): ref_better_auth_adapters_drizzle, ref_better_auth_tanstack_start, clientEnv, clientEnvSchema, getServerEnv(), serverEnvSchema, TODO: Wire up transactional email provider (e.g. Resend / Postmark) to send…, getProductUploadUrls (+18 more)
 
 ### Community 34 - "0001_nice_rockslide.sql"
 Cohesion: 0.12
 Nodes (22): "account", account_issuer_accountId_uidx, account_userId_idx, "categories", "ingredients", "product_categories", "product_ingredients", "product_stores" (+14 more)
 
-### Community 35 - "pwa-install.tsx"
-Cohesion: 0.12
-Nodes (20): 0002. Unified PWA Scope with Client-Side Standalone Gating and Progressive Install, Consequences, Considered Options, Context, Decision, AuthShell(), getGuideContent(), PwaInstallDialog() (+12 more)
+### Community 35 - "0002. Unified PWA Scope with Client-Side Standalone Gating and Progressive Install"
+Cohesion: 0.40
+Nodes (4): 0002. Unified PWA Scope with Client-Side Standalone Gating and Progressive Install, Consequences, Considered Options, Context
 
-### Community 36 - "stores.tsx"
-Cohesion: 0.09
-Nodes (45): CategoryIcon(), CatalogCategorySection, CatalogProductResult, CategorySectionsView(), CategorySectionsViewProps, EmptyProductsState(), EmptyProductsStateProps, FILTER_TRIGGER_ACTIVE_CLASS (+37 more)
+### Community 36 - "react"
+Cohesion: 0.08
+Nodes (54): class-variance-authority, lucide-react, radix-ui, react, CategoryIcon(), CatalogCategorySection, CatalogProductResult, CategorySectionsView() (+46 more)
 
 ### Community 37 - "3. Advanced Session Management"
 Cohesion: 0.50
@@ -505,17 +502,17 @@ Nodes (43): dotenv, drizzle-kit, ref_drizzle_orm_node_postgres, ref_drizzle_orm_
 Cohesion: 0.50
 Nodes (3): 1. Ask Whenever Anything Is Unclear, 2. Challenge Suboptimal Approaches & Propose Alternatives, Ask Questions & Challenge Assumptions
 
-### Community 44 - "src_paraglide_messages"
-Cohesion: 0.21
-Nodes (15): FinalCtaSection(), FounderStorySection(), HeroSection(), HowItWorksSection(), HowWeChooseSection(), LandingHeader(), formatStoreSummary(), LandingProductCard() (+7 more)
+### Community 44 - "@tanstack/react-query"
+Cohesion: 0.23
+Nodes (13): @tanstack/react-query, ingredientsQueryOptions(), unmappedIngredientsQueryOptions(), Route, RouteComponent(), columnHelper, features, MappingRowActions() (+5 more)
 
 ### Community 45 - "Dos and Don'ts"
 Cohesion: 0.15
 Nodes (13): Align with the user's mental model of time and work, Allow users to quickly navigate and undo AI edits, Cache results for repeated tasks, Clone sessions for repetitive tasks, Decouple generation from length constraints, Destroy unused sessions, Dos and Don'ts, Empower user control and overrides (+5 more)
 
 ### Community 46 - "product-functions.ts"
-Cohesion: 0.16
-Nodes (12): productCategories, productIngredients, products, productStores, addProductSchema, deleteProduct, deleteProductSchema, getProductAlternatives (+4 more)
+Cohesion: 0.24
+Nodes (9): productIngredients, sanitizeHighlightedAdditives(), addProduct, addProductSchema, deleteProduct, deleteProductSchema, getProductsSchema, updateProduct (+1 more)
 
 ### Community 49 - ""user_favorite_products""
 Cohesion: 0.50
@@ -561,25 +558,21 @@ Nodes (30): 1. Fundamental Semantics and Validation, 2. Content Grouping and Att
 Cohesion: 0.15
 Nodes (16): drizzle-orm, account, accountRelations, roleEnum, session, sessionRelations, user, userRelations (+8 more)
 
-### Community 62 - "metodologie.tsx"
-Cohesion: 0.13
-Nodes (19): getLegalLastUpdatedDate(), InfoModalTopic, METHODOLOGY_REVIEW_SLA_DAYS, LandingLegalLayout(), LandingLegalLayoutProps, LegalSection(), LegalSectionTocItem, sessionQueryOptions() (+11 more)
+### Community 62 - "store-functions.ts"
+Cohesion: 0.22
+Nodes (8): addStore, addStoreSchema, deleteStore, deleteStoreSchema, getStoresSchema, storeIdSchema, updateStore, updateStoreSchema
 
 ### Community 63 - ".prompt"
 Cohesion: 0.20
 Nodes (9): 2. Core Prompting Capabilities, Basic and Streamed Output, Multimodal Input, Set initial prompts during creation, 2. Core Prompting Capabilities, Basic and Streamed Output, Multimodal Input, Set initial prompts during creation (+1 more)
 
 ### Community 64 - "admin/index.tsx"
-Cohesion: 0.11
-Nodes (24): recharts, CardAction(), CardDescription(), CardFooter(), CardHeader(), CardTitle(), ChartConfig, ChartContainer() (+16 more)
+Cohesion: 0.08
+Nodes (32): recharts, CardAction(), CardContent(), CardDescription(), CardFooter(), CardHeader(), CardTitle(), ChartConfig (+24 more)
 
 ### Community 65 - "Detailed Guidelines"
 Cohesion: 0.07
 Nodes (29): 1. Data Minimization and Purpose Limitation, 2. Transparency and Trust, 3. Security and Data Handling for Privacy, 4. Third-Party Audits and Mitigations, 5. Privacy-Preserving Headers, 6. Fingerprinting and User-Agent Reduction, 7. Data Rights and User Control, Code Examples: (+21 more)
-
-### Community 66 - "auth-shell.tsx"
-Cohesion: 0.19
-Nodes (10): AuthShellProps, ADAPTIVE_IMG_SIZE, BrandLogo(), BrandLogoProps, DARK_IMG_SIZE, PILL_PADDING, LanguageSwitcher(), getNavItems() (+2 more)
 
 ### Community 67 - "Language Model"
 Cohesion: 0.20
@@ -612,10 +605,6 @@ Nodes (16): Agentic JavaScript Tools, API Notes, Controlling cross-origin tool e
 ### Community 76 - "Guidelines"
 Cohesion: 0.10
 Nodes (20): Accessibility, Accessible name and initial focus, Backdrop and styling, Choose how it can be dismissed, Choose the overlay type, `closedby` (`dialog-closedby`), Closing, Dialog (+12 more)
-
-### Community 77 - "category-functions.ts"
-Cohesion: 0.11
-Nodes (19): ref_drizzle_orm_pg_core, offCategoryMappings, unmappedOffTags, categoryDeletionBlockersQueryOptions(), DeleteCategoryDialog(), addCategory, addCategorySchema, assertValidMainCategoryParent() (+11 more)
 
 ### Community 78 - "0001. Bilingual i18n with Paraglide JS and Cookie-Only Locale Routing"
 Cohesion: 0.33
@@ -665,9 +654,9 @@ Nodes (15): 1. Triggering the hovercard, 2. Positioning with Anchor Positioning,
 Cohesion: 0.12
 Nodes (15): Border area, Border shape, Choose a technique, Control where the line is skipped, Custom text decorations, Draw a custom line with a pseudo-element, Fallback Strategies, Ink skipping (+7 more)
 
-### Community 90 - "language-switcher.tsx"
-Cohesion: 0.17
-Nodes (16): RomaniaFlagIcon(), UkFlagIcon(), detectClientPlatform(), AppLocale, AuthErrorLike, formatLocalizedNumber(), getIntlLocale(), hasLocaleCookie() (+8 more)
+### Community 90 - "i18n.ts"
+Cohesion: 0.19
+Nodes (15): detectClientPlatform(), AppLocale, AuthErrorLike, formatLocalizedNumber(), getIntlLocale(), hasLocaleCookie(), isAppLocale(), LOCALE_COOKIE_NAME (+7 more)
 
 ### Community 91 - "Implementation Steps"
 Cohesion: 0.13
@@ -961,9 +950,9 @@ Nodes (9): 2D Canvas, Best Practices, Example code, Expose canvas content to bro
 Cohesion: 0.20
 Nodes (9): 1. **Identify text elements**:, 2. **Apply the chosen wrapping**:, Choosing the Right Wrapping Method, Critical Constraints and Performance, Fallback strategies, Implementation, Improve Text Layout and Legibility, text-wrap: balance (+1 more)
 
-### Community 164 - "landing-data.ts"
-Cohesion: 0.11
-Nodes (26): src_assets_demo_demo_bronze_product, src_assets_demo_demo_gold_product, src_assets_demo_demo_silver_product, CategoryIconKey, FooterLegalLink, getFooterExploreLinks(), getFooterLegalLinks(), getHeaderLinks() (+18 more)
+### Community 164 - "@tanstack/react-router"
+Cohesion: 0.04
+Nodes (87): Decision, @tanstack/react-router, ref_tanstack_react_start_server, src_assets_bronze_badge, src_assets_demo_demo_bronze_product, src_assets_demo_demo_gold_product, src_assets_demo_demo_silver_product, src_assets_gold_badge (+79 more)
 
 ### Community 165 - "Language Detection"
 Cohesion: 0.22
@@ -1119,7 +1108,7 @@ Nodes (7): Alpha vs Luminance Masking Modes, Fallback strategies, Implementation
 
 ### Community 204 - "cn"
 Cohesion: 0.05
-Nodes (70): radix-ui, AppSidebar(), SidebarGroupData, SidebarItem, AlertDialogMedia(), AlertDialogOverlay(), BreadcrumbEllipsis(), Command() (+62 more)
+Nodes (59): AppSidebar(), SidebarGroupData, SidebarItem, RomaniaFlagIcon(), UkFlagIcon(), CategoryNavList(), StoreNavList(), BreadcrumbEllipsis() (+51 more)
 
 ### Community 206 - "1. Content Navigability and Structure"
 Cohesion: 0.29
@@ -1409,10 +1398,6 @@ Nodes (4): Multiple choice controls (select, radios, checkboxes), Non-textual `<
 Cohesion: 0.40
 Nodes (4): Apply `scrollbar-color` and `scrollbar-width`, Customize the color or thickness of a scrollbar, Fallback strategies, Fallbacks & browser support for scrollbar-color
 
-### Community 278 - "analytics-client.ts"
-Cohesion: 0.33
-Nodes (6): AppInstallPlatform, formatCalendarDate(), formatCalendarDateLabel(), NavigatorUAData, TemporalGlobal, TemporalPlainDateLike
-
 ### Community 279 - "12. Modals and Native Dialogs"
 Cohesion: 0.50
 Nodes (4): 12. Modals and Native Dialogs, Code Example: HTML & JavaScript: Native `<dialog>` with standard close events, Custom overlays, Native `<dialog>`
@@ -1470,28 +1455,28 @@ Cohesion: 0.50
 Nodes (3): Fallback strategies, Persistent Top Layer UI, Reparenting open top-layer elements
 
 ### Community 293 - "__root.tsx"
-Cohesion: 0.17
-Nodes (9): next-themes, ref_styles_css_url, @tanstack/react-devtools, @tanstack/react-query-devtools, @tanstack/react-router-devtools, NotFound(), Toaster(), src_paraglide_runtime_getlocale (+1 more)
+Cohesion: 0.18
+Nodes (8): next-themes, ref_styles_css_url, @tanstack/react-devtools, @tanstack/react-query-devtools, @tanstack/react-router-devtools, NotFound(), Toaster(), MyRouterContext
 
 ### Community 297 - "router.tsx"
 Cohesion: 0.24
 Nodes (8): @tanstack/react-router-ssr-query, getContext(), TanstackQueryProvider(), getRouter(), Register, @tanstack/react-router, Register, routeTree
 
 ### Community 298 - "ProductForm.tsx"
-Cohesion: 0.08
-Nodes (21): @base-ui/react, class-variance-authority, cn, AddIngredientDialog(), ProductFormValues, src_components_ui_combobox_combobox, ComboboxChip(), ComboboxChips() (+13 more)
+Cohesion: 0.09
+Nodes (21): @base-ui/react, cn, AddIngredientDialog(), ProductFormValues, src_components_ui_combobox_combobox, ComboboxChip(), ComboboxChips(), ComboboxChipsInput() (+13 more)
 
-### Community 299 - "analytics-queries.ts"
-Cohesion: 0.67
-Nodes (3): adminDashboardStatsQueryOptions(), Route, getAdminDashboardStats
+### Community 299 - "analytics-functions.ts"
+Cohesion: 0.13
+Nodes (15): ingredients, productStoreSubmissions, userAppInstalls, userDailyActivity, userExcludedIngredients, userFavoriteProducts, adminDashboardStatsQueryOptions(), AdminDashboardStats (+7 more)
 
 ### Community 302 - "ensureSession"
-Cohesion: 0.08
-Nodes (32): ref_tanstack_react_start_server, offIngredientMappings, stores, unmappedOffIngredients, ensureSession, addIngredient, addIngredientSchema, deleteIngredient (+24 more)
+Cohesion: 0.12
+Nodes (21): offIngredientMappings, unmappedOffIngredients, ensureSession, addIngredient, addIngredientSchema, deleteIngredient, deleteIngredientSchema, getIngredient (+13 more)
 
 ### Community 303 - "store-submissions.tsx"
-Cohesion: 0.09
-Nodes (45): react-zoom-pan-pinch, sonner, @tanstack/react-query, @tanstack/react-router, AlertDialog(), AlertDialogAction(), AlertDialogCancel(), AlertDialogContent() (+37 more)
+Cohesion: 0.16
+Nodes (22): AlertDialog(), AlertDialogAction(), AlertDialogCancel(), AlertDialogContent(), AlertDialogDescription(), AlertDialogFooter(), AlertDialogHeader(), AlertDialogMedia() (+14 more)
 
 ### Community 304 - "Use Existing & Official shadcn/ui Components"
 Cohesion: 0.40
@@ -1510,24 +1495,24 @@ Cohesion: 0.33
 Nodes (5): 0004. Two-Level Category Hierarchy and Strict Deletion Protection, Consequences, Considered Options, Context, Decision
 
 ## Knowledge Gaps
-- **3049 isolated node(s):** `$schema`, `enabled`, `clientKind`, `useIgnoreFile`, `ignoreUnknown` (+3044 more)
+- **3049 isolated node(s):** `searchSchema`, `ImageSide`, `searchSchema`, `storesSearchSchema`, `StoresSearch` (+3044 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3370 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `cn()` connect `cn` to `admin/index.tsx`, `auth-fields.tsx`, `auth-shell.tsx`, `all-categories.tsx`, `stores.tsx`, `react`, `ProductForm.tsx`, `src_paraglide_messages`, `store-submissions.tsx`, `Use Existing & Official shadcn/ui Components`, `Home`, `carousel.tsx`, `language-switcher.tsx`, `hero-phone-demo.tsx`, `lucide-react`, `category-icon.tsx`, `profile.tsx`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
-- **Why does `react` connect `react` to `all-categories.tsx`, `auth-fields.tsx`, `package.json`, `carousel.tsx`, `hero-phone-demo.tsx`, `lucide-react`, `profile.tsx`, `pwa-install.tsx`, `landing-data.ts`, `stores.tsx`, `router.tsx`, `ProductForm.tsx`, `src_paraglide_messages`, `store-submissions.tsx`, `metodologie.tsx`, `admin/index.tsx`, `auth-shell.tsx`, `cn`, `language-switcher.tsx`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
-- **Why does `@tanstack/react-start` connect `all-categories.tsx` to `safe-envs.ts`, `search-functions.ts`, `stores.tsx`, `routeTree.gen.ts`, `package.json`, `app-schema.ts`, `ensureSession`, `store-submissions.tsx`, `category-functions.ts`, `product-functions.ts`, `lucide-react`, `index.ts`, `profile.tsx`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
-- **What connects `$schema`, `enabled`, `clientKind` to the rest of the system?**
+- **Why does `cn()` connect `cn` to `additive-highlighting.ts`, `auth-fields.tsx`, `admin/index.tsx`, `all-categories.tsx`, `react`, `@tanstack/react-router`, `admin/add-product.tsx`, `ProductForm.tsx`, `store-submissions.tsx`, `Use Existing & Official shadcn/ui Components`, `Home`, `carousel.tsx`, `hero-phone-demo.tsx`, `profile.tsx`, `category-icon.tsx`, `utils.ts`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `all-categories.tsx`, `auth-fields.tsx`, `additive-highlighting.ts`, `admin/index.tsx`, `@tanstack/react-router`, `package.json`, `router.tsx`, `ProductForm.tsx`, `cn`, `@tanstack/react-query`, `store-submissions.tsx`, `carousel.tsx`, `i18n.ts`, `hero-phone-demo.tsx`, `profile.tsx`, `utils.ts`?**
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
+- **Why does `lucide-react` connect `react` to `all-categories.tsx`, `auth-fields.tsx`, `admin/index.tsx`, `@tanstack/react-router`, `__root.tsx`, `package.json`, `ProductForm.tsx`, `cn`, `store-submissions.tsx`, `carousel.tsx`, `hero-phone-demo.tsx`, `profile.tsx`, `utils.ts`?**
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
+- **What connects `searchSchema`, `ImageSide`, `searchSchema` to the rest of the system?**
   _3049 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `all-categories.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.09276018099547512 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06768905341089371 - nodes in this community are weakly interconnected._
 - **Should `auth-fields.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.1362126245847176 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.14009661835748793 - nodes in this community are weakly interconnected._
 - **Should `dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.05 - nodes in this community are weakly interconnected._

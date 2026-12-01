@@ -265,8 +265,8 @@ const updateProductSchema = z.object({
 		.default("pending_review"),
 	rawIngredientsText: z.string().optional(),
 	highlightedAdditives: z.array(z.string()).nullable().optional(),
-	imageFrontUrl: z.string().optional(),
-	imageBackUrl: z.string().optional(),
+	imageFrontUrl: z.string().nullable().optional(),
+	imageBackUrl: z.string().nullable().optional(),
 	storeIds: z.array(z.string()).min(1, "At least one store is required"),
 });
 
@@ -296,8 +296,12 @@ export const updateProduct = createServerFn({
 				status: data.status,
 				rawIngredientsText: data.rawIngredientsText || undefined,
 				...(highlightedAdditives !== undefined ? { highlightedAdditives } : {}),
-				imageFrontUrl: data.imageFrontUrl || undefined,
-				imageBackUrl: data.imageBackUrl || undefined,
+				...(data.imageFrontUrl !== undefined
+					? { imageFrontUrl: data.imageFrontUrl || null }
+					: {}),
+				...(data.imageBackUrl !== undefined
+					? { imageBackUrl: data.imageBackUrl || null }
+					: {}),
 			})
 			.where(eq(products.id, data.id))
 			.returning();

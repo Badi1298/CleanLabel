@@ -9,9 +9,10 @@ import { useServerFn } from "@tanstack/react-start";
 import type { PaginationState } from "@tanstack/react-table";
 import {
 	columnFilteringFeature,
+	columnPinningFeature,
+	columnSizingFeature,
 	columnVisibilityFeature,
 	createColumnHelper,
-	flexRender,
 	globalFilteringFeature,
 	rowPaginationFeature,
 	tableFeatures,
@@ -28,6 +29,11 @@ import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AddCategoryDialog } from "#/components/AddCategoryDialog";
+import {
+	AdminDataTable,
+	AdminTablePagination,
+	DeleteIconButton,
+} from "#/components/admin/AdminDataTable";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import {
@@ -54,6 +60,7 @@ import {
 } from "#/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { useDebounce } from "#/hooks/use-debounce";
+import { usePersistedColumnVisibility } from "#/hooks/use-persisted-column-visibility";
 import {
 	categoriesQueryOptions,
 	categoryDeletionBlockersQueryOptions,
@@ -115,10 +122,14 @@ type CategoryData = NonNullable<
 	Awaited<ReturnType<typeof getCategories>>["data"]
 >[0];
 
+const EMPTY_CATEGORIES: CategoryData[] = [];
+
 const features = tableFeatures({
 	columnFilteringFeature,
 	globalFilteringFeature,
 	columnVisibilityFeature,
+	columnPinningFeature,
+	columnSizingFeature,
 	rowPaginationFeature,
 });
 const columnHelper = createColumnHelper<typeof features, CategoryData>();
@@ -434,11 +445,10 @@ function RouteComponent() {
 		);
 	}
 
-	const [columnVisibility, setColumnVisibility] = useState<
-		Record<string, boolean>
-	>({
-		iconUrl: false,
-	});
+	const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
+		"admin:all-categories:columnVisibility",
+		{ iconUrl: false },
+	);
 
 	const handleTabChange = useCallback(
 		(nextTab: "main" | "subcategories", nextMainCategoryId?: string) => {
@@ -569,14 +579,16 @@ function RouteComponent() {
 
 		const actionsColumn = columnHelper.display({
 			id: "actions",
+			size: 104,
 			header: () => <div className="text-right">Actions</div>,
 			enableColumnFilter: false,
 			enableHiding: false,
 			cell: (info) => (
-				<div className="flex justify-end items-center gap-2">
+				<div className="flex justify-end items-center gap-1 whitespace-nowrap">
 					<Button
 						variant="ghost"
 						size="sm"
+						className="h-8 px-2.5"
 						onClick={() => {
 							setEditingCategory(info.row.original);
 							setIsDialogOpen(true);
@@ -584,10 +596,8 @@ function RouteComponent() {
 					>
 						Edit
 					</Button>
-					<Button
-						variant="ghost"
-						size="sm"
-						className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
+					<DeleteIconButton
+						label="Delete category"
 						onClick={() =>
 							setDeletingCategory({
 								id: info.row.original.id,
@@ -595,9 +605,7 @@ function RouteComponent() {
 								parentId: info.row.original.parentId,
 							})
 						}
-					>
-						Delete
-					</Button>
+					/>
 				</div>
 			),
 		});
@@ -609,8 +617,11 @@ function RouteComponent() {
 
 	const table = useTable<typeof features, CategoryData>({
 		features,
-		data: result?.data ?? [],
+		data: result?.data ?? EMPTY_CATEGORIES,
 		columns: columns as any,
+		initialState: {
+			columnPinning: { start: [], end: ["actions"] },
+		},
 		state: {
 			pagination,
 			globalFilter: effectiveSearch,
@@ -630,7 +641,7 @@ function RouteComponent() {
 	};
 
 	return (
-		<div className="min-w-0 w-full p-4 md:p-8 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+		<div className="min-w-0 w-full p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			<Tabs
 				value={activeTab}
 				onValueChange={(value) => {
@@ -780,95 +791,24 @@ function RouteComponent() {
 				}}
 			/>
 
-			<div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-				<div className="overflow-x-auto">
-					<table className="w-full min-w-200 text-sm text-left">
-						<thead className="text-xs text-slate-500 dark:text-slate-400 uppercase bg-slate-50/50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
-							{table.getHeaderGroups().map((headerGroup) => (
-								<tr key={headerGroup.id}>
-									{headerGroup.headers.map((header) => {
-										const widthClass =
-											{
-												name: "w-[40%]",
-												subcategoryCount: "w-[20%]",
-												parentName: "w-[20%]",
-												iconUrl: "w-[25%]",
-												actions: "w-[15%]",
-											}[header.id] || "";
-										return (
-											<th
-												key={header.id}
-												className={`px-6 py-4 font-medium ${widthClass}`}
-											>
-												{header.isPlaceholder
-													? null
-													: flexRender(
-															header.column.columnDef.header,
-															header.getContext(),
-														)}
-											</th>
-										);
-									})}
-								</tr>
-							))}
-						</thead>
-						<tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-							{table.getRowModel().rows.length > 0 ? (
-								table.getRowModel().rows.map((row) => (
-									<tr
-										key={row.id}
-										className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
-									>
-										{row.getVisibleCells().map((cell: any) => (
-											<td key={cell.id} className="px-6 py-4 whitespace-nowrap">
-												{flexRender(
-													cell.column.columnDef.cell,
-													cell.getContext(),
-												)}
-											</td>
-										))}
-									</tr>
-								))
-							) : (
-								<tr>
-									<td
-										colSpan={Math.max(1, table.getVisibleLeafColumns().length)}
-										className="px-6 py-12 text-center text-slate-500 dark:text-slate-400"
-									>
-										{activeTab === "subcategories"
-											? "No subcategories found."
-											: "No main categories found."}
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
-				<div className="p-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between bg-slate-50/50 dark:bg-slate-900/50 gap-4">
-					<div className="flex gap-2">
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => table.previousPage()}
-							disabled={!table.getCanPreviousPage()}
-						>
-							Prev
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => table.nextPage()}
-							disabled={!table.getCanNextPage()}
-						>
-							Next
-						</Button>
-					</div>
-					<span className="text-sm font-medium text-slate-500 dark:text-slate-400 tracking-wider">
-						PAGE {pagination.pageIndex + 1} /{" "}
-						{Math.max(1, table.getPageCount()).toLocaleString()}
-					</span>
-				</div>
-			</div>
+			<AdminDataTable
+				table={table}
+				emptyMessage={
+					activeTab === "subcategories"
+						? "No subcategories found."
+						: "No main categories found."
+				}
+				footer={
+					<AdminTablePagination
+						pageIndex={pagination.pageIndex}
+						pageCount={table.getPageCount()}
+						canPreviousPage={table.getCanPreviousPage()}
+						canNextPage={table.getCanNextPage()}
+						onPreviousPage={() => table.previousPage()}
+						onNextPage={() => table.nextPage()}
+					/>
+				}
+			/>
 		</div>
 	);
 }
