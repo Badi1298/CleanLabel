@@ -2700,9 +2700,9 @@
     "semantic_hash": ""
   },
   "src/components/landing/founder-story-section.tsx": {
-    "mtime": 1796119390.543798,
-    "seen": 1796119462.0400279,
-    "ast_hash": "d8b12e031d5a923aa218cd64e364f0dd",
+    "mtime": 1796125743.5610905,
+    "seen": 1796125863.79146,
+    "ast_hash": "ed6b6a51280e77cc6338ff5f8dac73f5",
     "semantic_hash": ""
   },
   "src/components/landing/how-we-choose-section.tsx": {
