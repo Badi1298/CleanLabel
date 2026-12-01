@@ -165,7 +165,14 @@ function RouteComponent() {
 				cell: (info) => {
 					const categories = info.getValue();
 					if (!categories || categories.length === 0)
-						return <span className="text-slate-500">N/A</span>;
+						return (
+							<Badge
+								variant="outline"
+								className="font-normal text-xs whitespace-nowrap border-amber-400 dark:border-amber-700 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40"
+							>
+								No category
+							</Badge>
+						);
 
 					const displayCategories = categories.slice(0, 2);
 					const remainingCount = categories.length - 2;

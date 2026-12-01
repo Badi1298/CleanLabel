@@ -12,6 +12,7 @@ import {
 	validateEmail,
 } from "#/components/auth/auth-fields";
 import { AuthShell } from "#/components/auth/auth-shell";
+import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { getLocalizedAuthError } from "#/lib/i18n";
 import { m } from "#/paraglide/messages.js";
@@ -80,16 +81,17 @@ function ForgotPassword() {
 						</p>
 					</div>
 					<div className="pt-2 flex flex-col gap-2.5">
-						<button
+						<Button
 							type="button"
+							variant="outline"
 							onClick={() => {
 								setIsSubmitted(false);
 								form.reset();
 							}}
-							className="w-full min-h-11 px-4 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border border-[#EAE4D7] dark:border-[#2B3D33] text-sm font-bold text-[#1B3328] dark:text-[#EDF2EE] hover:bg-[#F3EFE6] dark:hover:bg-[#1E2E26] transition-colors cursor-pointer"
+							className="w-full h-auto min-h-11 px-4 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] text-sm font-bold text-[#1B3328] dark:text-[#EDF2EE] hover:bg-[#F3EFE6] dark:hover:bg-[#1E2E26] hover:text-[#1B3328] dark:hover:text-[#EDF2EE] shadow-none"
 						>
 							{m.auth_forgot_try_another()}
-						</button>
+						</Button>
 					</div>
 				</output>
 			) : (

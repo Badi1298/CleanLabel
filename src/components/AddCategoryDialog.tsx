@@ -59,6 +59,11 @@ export function AddCategoryDialog({
 		categoriesResult?.data.filter(
 			(c) => !c.parentId && c.id !== categoryToEdit?.id,
 		) || [];
+	const hasSubcategories = Boolean(
+		categoryToEdit &&
+			((categoryToEdit.subcategoryCount ?? 0) > 0 ||
+				categoriesResult?.data.some((c) => c.parentId === categoryToEdit.id)),
+	);
 
 	useEffect(() => {
 		if (categoryToEdit && open) {
@@ -108,6 +113,9 @@ export function AddCategoryDialog({
 			setOpen(false);
 			setFormData({ name: "", iconUrl: "", parentId: "" });
 			queryClient.invalidateQueries({ queryKey: ["categories"] });
+			queryClient.invalidateQueries({
+				queryKey: ["categoryDeletionBlockers"],
+			});
 			queryClient.invalidateQueries({ queryKey: ["homeData"] });
 			queryClient.invalidateQueries({ queryKey: ["activeCategories"] });
 			queryClient.invalidateQueries({ queryKey: ["searchResults"] });
@@ -116,9 +124,11 @@ export function AddCategoryDialog({
 		} catch (error) {
 			console.error(error);
 			toast.error(
-				categoryToEdit
-					? "Failed to update category."
-					: "Failed to add category.",
+				error instanceof Error && error.message
+					? error.message
+					: categoryToEdit
+						? "Failed to update category."
+						: "Failed to add category.",
 			);
 		} finally {
 			setIsSubmitting(false);
@@ -155,8 +165,9 @@ export function AddCategoryDialog({
 						/>
 					</div>
 					<div className="space-y-2">
-						<Label>Parent Category</Label>
+						<Label>Main Category</Label>
 						<Select
+							disabled={hasSubcategories}
 							value={formData.parentId || "none"}
 							onValueChange={(val) =>
 								setFormData({
@@ -166,10 +177,10 @@ export function AddCategoryDialog({
 							}
 						>
 							<SelectTrigger>
-								<SelectValue placeholder="Select parent category" />
+								<SelectValue placeholder="Select main category" />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value="none">None (Top-Level Category)</SelectItem>
+								<SelectItem value="none">None (Main Category)</SelectItem>
 								{topLevelCategories.map((c) => (
 									<SelectItem key={c.id} value={c.id}>
 										{c.name}
@@ -177,6 +188,12 @@ export function AddCategoryDialog({
 								))}
 							</SelectContent>
 						</Select>
+						{hasSubcategories && (
+							<p className="text-xs text-muted-foreground">
+								This Main Category has attached Subcategories and cannot be
+								converted into a Subcategory until they are moved or deleted.
+							</p>
+						)}
 					</div>
 					<Button type="submit" className="w-full" disabled={isSubmitting}>
 						{isSubmitting ? "Saving..." : "Save Category"}

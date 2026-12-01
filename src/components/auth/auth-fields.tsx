@@ -5,6 +5,8 @@ import {
 } from "@tanstack/react-form";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
@@ -86,6 +88,22 @@ function getLatestFieldError(field: AnyFieldApi): string | undefined {
 	return errors.map(String).join(", ");
 }
 
+export function sanitizeRedirectPath(redirect?: string): string {
+	if (
+		typeof redirect === "string" &&
+		redirect.startsWith("/") &&
+		!redirect.startsWith("//") &&
+		!redirect.startsWith("/\\")
+	) {
+		const pathname = redirect.split(/[?#]/)[0];
+		if (pathname === "/login" || pathname === "/signup") {
+			return "/";
+		}
+		return redirect;
+	}
+	return "/";
+}
+
 export function validateEmail(value: string) {
 	if (!value.trim()) return m.auth_email_required();
 	if (!/^\S+@\S+\.\S+$/.test(value)) return m.auth_email_invalid();
@@ -108,18 +126,18 @@ export function AuthSubmitButton({
 	submittingLabel: string;
 }) {
 	return (
-		<button
+		<Button
 			type="submit"
 			disabled={isSubmitting}
-			className="w-full min-h-12 mt-1 px-5 py-3 rounded-xl bg-[#1B4332] text-[#FCE8C6] hover:bg-[#245540] dark:bg-[#CBE3D4] dark:text-[#12241B] dark:hover:bg-[#DCECE2] font-bold text-sm sm:text-[15px] shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D5A44] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-[#6EC89A] dark:focus-visible:ring-offset-[#16221C]"
+			className="w-full h-auto min-h-12 mt-1 px-5 py-3 rounded-xl bg-[#1B4332] text-[#FCE8C6] hover:bg-[#245540] dark:bg-[#CBE3D4] dark:text-[#12241B] dark:hover:bg-[#DCECE2] font-bold text-sm sm:text-[15px] shadow-sm focus-visible:ring-[#2D5A44] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-[#6EC89A] dark:focus-visible:ring-offset-[#16221C]"
 		>
 			{isSubmitting ? submittingLabel : idleLabel}
-		</button>
+		</Button>
 	);
 }
 
 const INPUT_BASE_CLASS =
-	"w-full min-h-12 px-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border text-base sm:text-sm text-[#1B3328] dark:text-[#EDF2EE] placeholder:text-[#7D857E] dark:placeholder:text-[#7F8D84] transition-colors outline-none focus-visible:ring-2";
+	"w-full h-auto min-h-12 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border shadow-none text-base sm:text-sm text-[#1B3328] dark:text-[#EDF2EE] placeholder:text-[#7D857E] dark:placeholder:text-[#7F8D84] transition-colors outline-none focus-visible:ring-2";
 
 const INPUT_VALID_CLASS =
 	"border-[#EAE4D7] dark:border-[#2B3D33] hover:border-[#C9B382] dark:hover:border-[#365043] focus-visible:border-[#2D5A44] focus-visible:ring-[#2D5A44]/25 dark:focus-visible:border-[#6EC89A] dark:focus-visible:ring-[#6EC89A]/25";
@@ -170,7 +188,7 @@ export function AuthEmailField({
 				{labelRight}
 			</div>
 
-			<input
+			<Input
 				id={id}
 				name={field.name}
 				type="email"
@@ -252,7 +270,7 @@ export function AuthPasswordField({
 			</div>
 
 			<div className="relative">
-				<input
+				<Input
 					id={id}
 					name={field.name}
 					type={showPassword ? "text" : "password"}
@@ -282,8 +300,10 @@ export function AuthPasswordField({
 					)}
 				/>
 
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon"
 					onClick={() => setShowPassword((prev) => !prev)}
 					aria-pressed={showPassword}
 					aria-label={
@@ -292,14 +312,14 @@ export function AuthPasswordField({
 							: m.auth_show_field({ field: label.toLowerCase() })
 					}
 					aria-describedby={warningId}
-					className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg flex items-center justify-center text-[#687069] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#FCE8C6] hover:bg-[#EAE4D7]/50 dark:hover:bg-[#1E2E26] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D5A44] dark:focus-visible:ring-[#6EC89A]"
+					className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg text-[#687069] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#FCE8C6] hover:bg-[#EAE4D7]/50 dark:hover:bg-[#1E2E26] focus-visible:ring-2 focus-visible:ring-[#2D5A44] dark:focus-visible:ring-[#6EC89A]"
 				>
 					{showPassword ? (
 						<EyeOff className="w-4 h-4" aria-hidden="true" />
 					) : (
 						<Eye className="w-4 h-4" aria-hidden="true" />
 					)}
-				</button>
+				</Button>
 				<span id={warningId} className="sr-only">
 					{m.auth_password_visibility_warning()}
 				</span>

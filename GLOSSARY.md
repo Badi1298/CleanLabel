@@ -39,3 +39,11 @@ _Avoid_: Visitor, session, traffic
 **App Install**:
 A Registered User who has installed PickItWell as a standalone Progressive Web App, counted once per user with platform classification (`ios`, `android`, or `desktop`).
 _Avoid_: Download, installation event, device install
+
+**Main Category**:
+A top-level product category that organizes the catalog and may contain one or more Subcategories.
+_Avoid_: Top-level category, parent category, primary category
+
+**Subcategory**:
+A second-level category belonging to a single Main Category; the category hierarchy is strictly limited to two levels.
+_Avoid_: Secondary category, child category

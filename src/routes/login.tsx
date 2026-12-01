@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useRef } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -9,6 +9,7 @@ import {
 	AuthSubmitButton,
 	authValidationLogic,
 	focusFirstInvalidField,
+	sanitizeRedirectPath,
 	useAuthErrorAnnouncer,
 	validateEmail,
 	validatePassword,
@@ -17,6 +18,7 @@ import { AuthShell } from "#/components/auth/auth-shell";
 import { authClient } from "#/lib/auth-client";
 import { getLocalizedAuthError } from "#/lib/i18n";
 import { m } from "#/paraglide/messages.js";
+import { sessionQueryOptions } from "#/queries/auth-queries";
 
 const searchSchema = z.object({
 	redirect: z.string().optional(),
@@ -24,6 +26,15 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/login")({
 	validateSearch: searchSchema,
+	beforeLoad: async ({ context, search }) => {
+		const session = await context.queryClient.fetchQuery(sessionQueryOptions());
+		if (session) {
+			throw redirect({
+				href: sanitizeRedirectPath(search.redirect),
+				replace: true,
+			});
+		}
+	},
 	component: Login,
 });
 
@@ -50,7 +61,7 @@ function Login() {
 				password: value.password,
 			});
 			if (!error) {
-				window.location.href = search.redirect || "/";
+				window.location.href = sanitizeRedirectPath(search.redirect);
 			} else {
 				toast.error(getLocalizedAuthError(error, m.auth_login_failed()));
 			}
@@ -61,11 +72,13 @@ function Login() {
 		<AuthShell
 			title={m.auth_login_title()}
 			subtitle={m.auth_login_subtitle()}
+			redirect={search.redirect}
 			footer={
 				<>
 					{m.auth_login_no_account()}{" "}
 					<Link
 						to="/signup"
+						search={search.redirect ? { redirect: search.redirect } : undefined}
 						className="font-bold text-[#1B4332] dark:text-emerald-300 hover:underline underline-offset-4"
 					>
 						{m.auth_login_signup_link()}

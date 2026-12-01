@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
 	getCategories,
 	getCategory,
+	getCategoryDeletionBlockers,
 	getUnmappedTags,
 } from "#/server/category-functions";
 
@@ -21,6 +22,20 @@ export const categoryQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: ["categories", id],
 		queryFn: () => getCategory({ data: { id } }),
+	});
+
+export const categoryDeletionBlockersQueryOptions = (
+	categoryId?: string | null,
+) =>
+	queryOptions({
+		queryKey: ["categoryDeletionBlockers", categoryId],
+		queryFn: () =>
+			categoryId
+				? getCategoryDeletionBlockers({ data: { id: categoryId } })
+				: Promise.resolve(null),
+		enabled: !!categoryId,
+		refetchOnMount: "always",
+		refetchOnWindowFocus: true,
 	});
 
 export const unmappedTagsQueryOptions = (args: CategoryQueryArgs) =>
