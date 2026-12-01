@@ -34,10 +34,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				content: "#1B4332",
 			},
 			{
-				name: "apple-mobile-web-app-capable",
-				content: "yes",
-			},
-			{
 				name: "apple-mobile-web-app-title",
 				content: "PickItWell",
 			},
@@ -68,10 +64,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			{
 				children:
 					"(function(){if(window.__pwaEarly)return;var s={prompt:null,installed:false};window.__pwaEarly=s;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();s.prompt=e;});window.addEventListener('appinstalled',function(){s.prompt=null;s.installed=true;});})();",
-			},
-			{
-				src: "/registerSW.js",
-				defer: true,
 			},
 		],
 	}),
