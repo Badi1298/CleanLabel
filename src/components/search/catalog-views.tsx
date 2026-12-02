@@ -1,10 +1,18 @@
-import { ChevronRight, Loader2, SearchX } from "lucide-react";
+import { ChevronRight, SearchX } from "lucide-react";
 import type * as React from "react";
 import { CategoryIcon } from "#/components/categories/category-icon";
 import { ProductCard, type StoreInfo } from "#/components/home/product-card";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { Card, CardContent } from "#/components/ui/card";
+import { Card } from "#/components/ui/card";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "#/components/ui/empty";
 import {
 	Select,
 	SelectContent,
@@ -12,6 +20,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { Spinner } from "#/components/ui/spinner";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
 
@@ -138,7 +147,7 @@ export function CategorySectionsView({
 										? m.search_view_all_count({ count: section.totalCount })
 										: m.search_open()}
 								</span>
-								<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+								<ChevronRight className="size-3.5" aria-hidden="true" />
 							</Button>
 						</div>
 
@@ -200,9 +209,7 @@ export function PaginatedProductsGrid({
 						disabled={isFetchingNextPage}
 						className="h-auto min-h-10 px-5 py-2 rounded-full bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] text-sm font-semibold text-[#1B4332] dark:text-[#CBE3D4] hover:border-[#2D5A44] hover:bg-[#E3EDE7]/50 dark:hover:bg-[#1E3A2C] hover:text-[#1B4332] dark:hover:text-[#CBE3D4] shadow-none"
 					>
-						{isFetchingNextPage && (
-							<Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-						)}
+						{isFetchingNextPage && <Spinner aria-hidden="true" />}
 						<span>
 							{isFetchingNextPage
 								? m.common_loading_more()
@@ -238,27 +245,34 @@ export function EmptyProductsState({
 	const resolvedActionLabel = actionLabel ?? m.common_clear_all_filters();
 
 	return (
-		<Card className="py-16 px-4 text-center rounded-2xl bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)] gap-0">
-			<CardContent className="px-0">
-				<div className="w-12 h-12 rounded-full bg-[#F3EFE6] dark:bg-[#1E2C25] text-[#5C665E] dark:text-[#9AA89E] flex items-center justify-center mx-auto mb-3">
-					{icon ?? <SearchX className="w-5 h-5" aria-hidden="true" />}
-				</div>
-				<h2 className="text-lg font-bold text-[#1B3328] dark:text-[#EDF2EE]">
-					{resolvedTitle}
-				</h2>
-				<p className="text-sm text-[#5C665E] dark:text-[#9AA89E] mt-1 max-w-sm mx-auto">
-					{resolvedDescription}
-				</p>
-				{onAction && (
-					<Button
-						type="button"
-						onClick={onAction}
-						className="mt-5 h-auto px-4 py-2 rounded-full bg-[#1B4332] text-[#FCE8C6] text-xs font-bold hover:bg-[#245540]"
+		<Card className="py-0 gap-0 rounded-2xl bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
+			<Empty className="py-16 px-4 md:py-16 md:px-4 gap-5">
+				<EmptyHeader>
+					<EmptyMedia
+						variant="icon"
+						className="size-12 rounded-full bg-[#F3EFE6] dark:bg-[#1E2C25] text-[#5C665E] dark:text-[#9AA89E] mb-1 [&_svg:not([class*='size-'])]:size-5"
 					>
-						{resolvedActionLabel}
-					</Button>
+						{icon ?? <SearchX className="size-5" aria-hidden="true" />}
+					</EmptyMedia>
+					<EmptyTitle className="text-lg font-bold text-[#1B3328] dark:text-[#EDF2EE]">
+						{resolvedTitle}
+					</EmptyTitle>
+					<EmptyDescription className="text-sm text-[#5C665E] dark:text-[#9AA89E]">
+						{resolvedDescription}
+					</EmptyDescription>
+				</EmptyHeader>
+				{onAction && (
+					<EmptyContent>
+						<Button
+							type="button"
+							onClick={onAction}
+							className="h-auto px-4 py-2 rounded-full bg-[#1B4332] text-[#FCE8C6] text-xs font-bold hover:bg-[#245540]"
+						>
+							{resolvedActionLabel}
+						</Button>
+					</EmptyContent>
 				)}
-			</CardContent>
+			</Empty>
 		</Card>
 	);
 }

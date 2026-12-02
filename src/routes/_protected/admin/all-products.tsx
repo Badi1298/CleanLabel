@@ -45,7 +45,11 @@ import {
 	DropdownMenuContent,
 	DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { Input } from "#/components/ui/input";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "#/components/ui/input-group";
 import {
 	Select,
 	SelectContent,
@@ -53,6 +57,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group";
 import {
 	Tooltip,
 	TooltipContent,
@@ -491,45 +496,55 @@ function RouteComponent() {
 		<div className="min-w-0 w-full p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-4">
 				<div className="flex flex-wrap items-center gap-4 w-full xl:w-auto">
-					<div className="relative w-full sm:w-64">
-						<div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
-							<Search className="h-4 w-4" />
-						</div>
-						<Input
+					<InputGroup className="w-full sm:w-64 bg-white dark:bg-slate-900">
+						<InputGroupAddon>
+							<Search aria-hidden="true" />
+						</InputGroupAddon>
+						<InputGroupInput
 							type="text"
 							value={searchInput}
 							onChange={(e) => setSearchInput(e.target.value)}
-							className="pl-9 bg-white dark:bg-slate-900"
+							aria-label="Search products or brands"
 							placeholder="Search products or brands..."
 						/>
-					</div>
+					</InputGroup>
 
-					<div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg self-start">
+					<ToggleGroup
+						type="single"
+						spacing={1}
+						value={statusFilter}
+						onValueChange={(val) => {
+							if (!val) return;
+							navigate({
+								search: (prev) => ({
+									...prev,
+									status:
+										val === "all"
+											? undefined
+											: (val as "approved" | "pending_review" | "rejected"),
+									page: undefined,
+								}),
+								replace: true,
+							});
+						}}
+						aria-label="Filter products by status"
+						className="flex-wrap bg-slate-100 dark:bg-slate-800 p-1 rounded-lg self-start gap-1"
+					>
 						{(["all", "approved", "pending_review", "rejected"] as const).map(
 							(status) => (
-								<Button
+								<ToggleGroupItem
 									key={status}
-									variant={statusFilter === status ? "default" : "ghost"}
+									value={status}
 									size="sm"
-									onClick={() => {
-										navigate({
-											search: (prev) => ({
-												...prev,
-												status: status === "all" ? undefined : status,
-												page: undefined,
-											}),
-											replace: true,
-										});
-									}}
-									className="h-7 text-xs px-3 font-medium transition-all cursor-pointer"
+									className="h-7 rounded-md px-3 text-xs font-medium cursor-pointer data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-xs"
 								>
 									{status === "all"
 										? "ALL"
 										: status.replace("_", " ").toUpperCase()}
-								</Button>
+								</ToggleGroupItem>
 							),
 						)}
-					</div>
+					</ToggleGroup>
 
 					<Select
 						value={storeFilter}

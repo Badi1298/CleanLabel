@@ -9,7 +9,6 @@ import {
 	ArrowLeft,
 	ChevronRight,
 	FolderTree,
-	Loader2,
 	SlidersHorizontal,
 	X,
 } from "lucide-react";
@@ -46,6 +45,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { Spinner } from "#/components/ui/spinner";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
 import {
@@ -508,10 +508,7 @@ function SearchPage() {
 											className="gap-1.5 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] px-2.5 py-1 text-xs font-semibold tabular-nums shrink-0"
 										>
 											{isFetchingSections && (
-												<Loader2
-													className="w-3 h-3 animate-spin"
-													aria-hidden="true"
-												/>
+												<Spinner className="size-3" aria-hidden="true" />
 											)}
 											<span>
 												{m.common_products_count({
@@ -606,10 +603,7 @@ function SearchPage() {
 										className="gap-1.5 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] px-2.5 py-1 text-xs font-semibold tabular-nums shrink-0"
 									>
 										{isFetchingFiltered && !isFetchingNextPage && (
-											<Loader2
-												className="w-3 h-3 animate-spin"
-												aria-hidden="true"
-											/>
+											<Spinner className="size-3" aria-hidden="true" />
 										)}
 										<span>
 											{m.common_results_count({ count: filteredTotalCount })}

@@ -22,6 +22,7 @@ import {
 	getHeroDemoData,
 	type HeroDemoProduct,
 } from "#/components/landing/landing-data";
+import { Button } from "#/components/ui/button";
 import { ScoreBadge } from "#/components/ui/score-badge";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
@@ -882,8 +883,10 @@ export function HeroPhoneDemo() {
 						})}
 					</div>
 
-					<button
+					<Button
 						type="button"
+						variant="outline"
+						size="icon"
 						onClick={handleTogglePlayPause}
 						aria-label={
 							isManuallyPaused
@@ -891,21 +894,21 @@ export function HeroPhoneDemo() {
 								: m.landing_hero_demo_pause()
 						}
 						className={cn(
-							"min-w-11 min-h-11 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]",
+							"min-w-11 min-h-11 rounded-full shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]",
 							isManuallyPaused
-								? "bg-[#D8AB54] hover:bg-[#E2BA68] border-[#D8AB54] text-[#112A1F] shadow-xs"
-								: "bg-[#FBF4E6]/10 hover:bg-[#FBF4E6]/18 border-[#FCE8C6]/25 text-[#FCE8C6]",
+								? "bg-[#D8AB54] hover:bg-[#E2BA68] border-[#D8AB54] text-[#112A1F] hover:text-[#112A1F] dark:bg-[#D8AB54] dark:hover:bg-[#E2BA68] dark:border-[#D8AB54] shadow-xs"
+								: "bg-[#FBF4E6]/10 hover:bg-[#FBF4E6]/18 border-[#FCE8C6]/25 text-[#FCE8C6] hover:text-[#FCE8C6] dark:bg-[#FBF4E6]/10 dark:hover:bg-[#FBF4E6]/18 dark:border-[#FCE8C6]/25",
 						)}
 					>
 						{isManuallyPaused ? (
 							<Play
-								className="w-4 h-4 fill-current translate-x-[1px]"
+								className="size-4 fill-current translate-x-[1px]"
 								aria-hidden="true"
 							/>
 						) : (
-							<Pause className="w-4 h-4" aria-hidden="true" />
+							<Pause className="size-4" aria-hidden="true" />
 						)}
-					</button>
+					</Button>
 				</div>
 			</fieldset>
 		</figure>

@@ -8,6 +8,7 @@ import {
 import { useMemo } from "react";
 import { pendingStoreSubmissionsCountQueryOptions } from "#/queries/store-submission-queries";
 import { AppSidebar } from "@/components/app-sidebar";
+import { Badge } from "@/components/ui/badge";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -88,9 +89,9 @@ function RouteComponent() {
 						isActive: location.pathname === "/admin/store-submissions",
 						badge:
 							pendingCount > 0 ? (
-								<span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">
+								<Badge className="px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-white tabular-nums">
 									{pendingCount}
-								</span>
+								</Badge>
 							) : undefined,
 					},
 				],

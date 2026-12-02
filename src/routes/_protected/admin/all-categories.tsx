@@ -18,13 +18,7 @@ import {
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
-import {
-	AlertTriangle,
-	ChevronDown,
-	ExternalLink,
-	Loader2,
-	Search,
-} from "lucide-react";
+import { AlertTriangle, ChevronDown, ExternalLink, Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -34,6 +28,7 @@ import {
 	AdminTablePagination,
 	DeleteIconButton,
 } from "#/components/admin/AdminDataTable";
+import { Alert, AlertDescription } from "#/components/ui/alert";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import {
@@ -50,7 +45,11 @@ import {
 	DropdownMenuContent,
 	DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { Input } from "#/components/ui/input";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "#/components/ui/input-group";
 import {
 	Select,
 	SelectContent,
@@ -58,6 +57,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { Spinner } from "#/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { useDebounce } from "#/hooks/use-debounce";
 import { usePersistedColumnVisibility } from "#/hooks/use-persisted-column-visibility";
@@ -220,7 +220,10 @@ function DeleteCategoryDialog({
 			<DialogContent className="max-w-md sm:max-w-lg">
 				{isLoading ? (
 					<div className="py-8 flex flex-col items-center justify-center gap-3">
-						<Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+						<Spinner
+							className="size-8 text-emerald-600"
+							aria-label="Checking category dependencies"
+						/>
 						<p className="text-sm text-slate-500">
 							Checking category dependencies...
 						</p>
@@ -263,11 +266,13 @@ function DeleteCategoryDialog({
 							</DialogDescription>
 						</DialogHeader>
 
-						<div className="my-2 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 rounded-lg text-xs text-amber-800 dark:text-amber-300">
-							Main Categories with Subcategories and Categories with associated
-							products cannot be deleted so no product is left without a
-							category. Reassign or remove these dependencies first:
-						</div>
+						<Alert className="my-2 bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-300">
+							<AlertDescription className="text-xs text-amber-800 dark:text-amber-300">
+								Main Categories with Subcategories and Categories with
+								associated products cannot be deleted so no product is left
+								without a category. Reassign or remove these dependencies first:
+							</AlertDescription>
+						</Alert>
 
 						{subcategoryCount > 0 && (
 							<div className="space-y-1.5">
@@ -338,14 +343,21 @@ function DeleteCategoryDialog({
 													{p.brand}
 												</p>
 											</div>
-											<Link
-												to="/admin/add-product"
-												search={{ productId: p.id }}
-												target="_blank"
-												className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 px-2.5 py-1.5 rounded-md transition-colors"
+											<Button
+												asChild
+												variant="ghost"
+												size="sm"
+												className="shrink-0 h-auto px-2.5 py-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
 											>
-												Edit <ExternalLink className="w-3 h-3" />
-											</Link>
+												<Link
+													to="/admin/add-product"
+													search={{ productId: p.id }}
+													target="_blank"
+												>
+													Edit{" "}
+													<ExternalLink className="size-3" aria-hidden="true" />
+												</Link>
+											</Button>
 										</div>
 									))}
 								</div>
@@ -534,15 +546,17 @@ function RouteComponent() {
 			cell: (info) => {
 				const count = info.getValue() ?? 0;
 				return (
-					<button
+					<Button
 						type="button"
+						variant="secondary"
+						size="xs"
 						onClick={() =>
 							handleTabChange("subcategories", info.row.original.id)
 						}
-						className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300 transition-colors cursor-pointer"
+						className="h-auto px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300"
 					>
 						{count} {count === 1 ? "subcategory" : "subcategories"}
-					</button>
+					</Button>
 				);
 			},
 		});
@@ -555,9 +569,12 @@ function RouteComponent() {
 				const val = info.getValue();
 				if (!val) return <span className="text-slate-500">None</span>;
 				return (
-					<span className="font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md text-xs">
+					<Badge
+						variant="secondary"
+						className="rounded-md px-2 py-1 font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800"
+					>
 						{val}
-					</span>
+					</Badge>
 				);
 			},
 		});
@@ -675,22 +692,26 @@ function RouteComponent() {
 
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-4">
 				<div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
-					<div className="relative w-full md:w-64">
-						<div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
-							<Search className="h-4 w-4" />
-						</div>
-						<Input
+					<InputGroup className="w-full md:w-64 bg-white dark:bg-slate-900">
+						<InputGroupAddon>
+							<Search aria-hidden="true" />
+						</InputGroupAddon>
+						<InputGroupInput
 							type="text"
 							value={searchInput}
 							onChange={(e) => setSearchInput(e.target.value)}
-							className="pl-9 bg-white dark:bg-slate-900"
+							aria-label={
+								activeTab === "subcategories"
+									? "Search subcategories"
+									: "Search main categories"
+							}
 							placeholder={
 								activeTab === "subcategories"
 									? "Search subcategories..."
 									: "Search main categories..."
 							}
 						/>
-					</div>
+					</InputGroup>
 
 					{activeTab === "subcategories" && (
 						<Select

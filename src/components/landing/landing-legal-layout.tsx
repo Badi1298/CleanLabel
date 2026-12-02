@@ -19,6 +19,11 @@ import {
 } from "#/components/ui/breadcrumb";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "#/components/ui/collapsible";
 import { Separator } from "#/components/ui/separator";
 import { usePwaInstall } from "#/lib/pwa-install";
 import { m } from "#/paraglide/messages.js";
@@ -150,25 +155,29 @@ export function LandingLegalLayout({
 					</div>
 
 					<div className="flex flex-wrap items-center gap-3 pt-1">
-						<span className="inline-flex items-center gap-2 rounded-full bg-[#FBF4E6]/10 border border-[#FBF4E6]/20 px-3.5 py-1.5 text-xs font-semibold text-[#FCE8C6]">
+						<Badge
+							variant="outline"
+							className="max-w-full whitespace-normal gap-2 rounded-full bg-[#FBF4E6]/10 border-[#FBF4E6]/20 px-3.5 py-1.5 text-xs font-semibold text-[#FCE8C6]"
+						>
 							<Calendar
-								className="w-3.5 h-3.5 text-[#D4AF6A] shrink-0"
+								className="size-3.5 text-[#D4AF6A] shrink-0"
 								aria-hidden="true"
 							/>
 							<span>
 								{m.legal_last_updated()}{" "}
 								<time dateTime={LEGAL_LAST_UPDATED_ISO}>{lastUpdatedDate}</time>
 							</span>
-						</span>
+						</Badge>
 
-						<Link
-							to={companionLink.to}
-							search={companionSearch}
-							className="inline-flex items-center gap-1.5 min-h-9 rounded-full bg-[#FCE8C6] hover:bg-[#F7DDA9] text-[#1B3328] px-4 py-1.5 text-xs font-extrabold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
+						<Button
+							asChild
+							className="h-auto min-h-9 gap-1.5 rounded-full bg-[#FCE8C6] hover:bg-[#F7DDA9] text-[#1B3328] px-4 py-1.5 text-xs font-extrabold shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCE8C6]"
 						>
-							<span>{companionLink.label}</span>
-							<ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-						</Link>
+							<Link to={companionLink.to} search={companionSearch}>
+								<span>{companionLink.label}</span>
+								<ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+							</Link>
+						</Button>
 					</div>
 				</div>
 			</section>
@@ -181,23 +190,33 @@ export function LandingLegalLayout({
 				<div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
 					{/* Mobile Collapsible Table of Contents */}
 					<div className="lg:hidden">
-						<details className="group rounded-2xl bg-card border border-border overflow-hidden shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
-							<summary className="flex items-center justify-between gap-3 px-4 py-3.5 min-h-12 cursor-pointer text-sm font-bold text-foreground hover:bg-secondary/50 transition-colors list-none [&::-webkit-details-marker]:hidden">
-								<span>
-									{m.legal_toc_mobile_summary({ count: tocItems.length })}
-								</span>
-								<ChevronDown
-									className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-									aria-hidden="true"
-								/>
-							</summary>
-							<nav
-								aria-label={m.legal_toc_mobile_aria()}
-								className="px-4 pb-4 pt-2 border-t border-border"
-							>
-								<TocLinksList items={tocItems} />
-							</nav>
-						</details>
+						<Card className="rounded-2xl bg-card border-border py-0 gap-0 overflow-hidden shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
+							<Collapsible>
+								<CollapsibleTrigger asChild>
+									<Button
+										type="button"
+										variant="ghost"
+										className="group w-full h-auto min-h-12 justify-between gap-3 rounded-none px-4 py-3.5 text-sm font-bold text-foreground hover:bg-secondary/50 hover:text-foreground dark:hover:bg-secondary/50 whitespace-normal text-left"
+									>
+										<span>
+											{m.legal_toc_mobile_summary({ count: tocItems.length })}
+										</span>
+										<ChevronDown
+											className="size-4 text-muted-foreground shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+											aria-hidden="true"
+										/>
+									</Button>
+								</CollapsibleTrigger>
+								<CollapsibleContent>
+									<nav
+										aria-label={m.legal_toc_mobile_aria()}
+										className="px-4 pb-4 pt-2 border-t border-border"
+									>
+										<TocLinksList items={tocItems} />
+									</nav>
+								</CollapsibleContent>
+							</Collapsible>
+						</Card>
 					</div>
 
 					{/* Desktop Sticky Sidebar */}
@@ -240,41 +259,48 @@ export function LandingLegalLayout({
 								<p className="text-xs font-semibold text-muted-foreground text-pretty">
 									{m.legal_producer_note()}
 								</p>
-								<button
+								<Button
 									type="button"
+									variant="link"
 									onClick={() => onSelectModalTopic("contact")}
-									className="inline-flex items-center text-xs font-bold text-[#2D5A44] dark:text-emerald-400 underline underline-offset-4 hover:text-[#1B4332] dark:hover:text-emerald-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] rounded-sm"
+									className="h-auto p-0 justify-start whitespace-normal text-left text-xs font-bold text-[#2D5A44] dark:text-emerald-400 underline underline-offset-4 hover:text-[#1B4332] dark:hover:text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] rounded-sm"
 								>
 									{m.legal_contact_team()}
-								</button>
+								</Button>
 							</div>
 						</Card>
 					</aside>
 
 					{/* Main Legal Article */}
 					<div className="lg:col-span-8 space-y-6 min-w-0">
-						<article className="rounded-3xl bg-card border border-border shadow-[0_6px_24px_rgba(27,67,50,0.05)] p-5 sm:p-8 md:p-10">
-							<div className="divide-y divide-border">{children}</div>
+						<Card
+							asChild
+							className="gap-0 rounded-3xl bg-card border-border shadow-[0_6px_24px_rgba(27,67,50,0.05)] p-5 sm:p-8 md:p-10"
+						>
+							<article>
+								<div className="divide-y divide-border">{children}</div>
 
-							<div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-muted-foreground">
-								<p className="text-pretty">
-									{m.legal_last_updated()}{" "}
-									<time
-										dateTime={LEGAL_LAST_UPDATED_ISO}
-										className="font-semibold text-foreground"
+								<div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-muted-foreground">
+									<p className="text-pretty">
+										{m.legal_last_updated()}{" "}
+										<time
+											dateTime={LEGAL_LAST_UPDATED_ISO}
+											className="font-semibold text-foreground"
+										>
+											{lastUpdatedDate}
+										</time>
+									</p>
+									<Button
+										type="button"
+										variant="link"
+										onClick={() => onSelectModalTopic("contact")}
+										className="h-auto p-0 justify-start sm:justify-end whitespace-normal text-xs font-bold text-[#2D5A44] dark:text-emerald-400 hover:underline underline-offset-4 text-left sm:text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] rounded-sm"
 									>
-										{lastUpdatedDate}
-									</time>
-								</p>
-								<button
-									type="button"
-									onClick={() => onSelectModalTopic("contact")}
-									className="font-bold text-[#2D5A44] dark:text-emerald-400 hover:underline underline-offset-4 cursor-pointer text-left sm:text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] rounded-sm"
-								>
-									{m.legal_question_contact()}
-								</button>
-							</div>
-						</article>
+										{m.legal_question_contact()}
+									</Button>
+								</div>
+							</article>
+						</Card>
 
 						<div className="flex flex-wrap items-center justify-between gap-3">
 							<Button
@@ -283,10 +309,7 @@ export function LandingLegalLayout({
 								className="h-auto min-h-10 px-4 py-2 rounded-full border-border bg-card text-xs font-bold text-foreground hover:bg-secondary"
 							>
 								<Link to={backTo}>
-									<ArrowLeft
-										className="w-3.5 h-3.5 shrink-0"
-										aria-hidden="true"
-									/>
+									<ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
 									<span>{backButtonLabel}</span>
 								</Link>
 							</Button>
@@ -298,7 +321,7 @@ export function LandingLegalLayout({
 								<Link to={companionLink.to} search={companionSearch}>
 									<span>{companionLink.label}</span>
 									<ArrowRight
-										className="w-3.5 h-3.5 shrink-0"
+										className="size-3.5 shrink-0"
 										aria-hidden="true"
 									/>
 								</Link>
