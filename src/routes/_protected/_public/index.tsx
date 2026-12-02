@@ -207,76 +207,75 @@ function Home() {
 			{/* Main Content */}
 			<main className="max-w-5xl mx-auto px-4 md:px-6 py-7 md:py-10 space-y-8 md:space-y-12">
 				{/* Categories Section */}
-				<section aria-labelledby="categories-heading">
-					<div className="flex items-baseline justify-between mb-4 md:mb-5">
-						<h2
-							id="categories-heading"
-							className="text-xl md:text-2xl font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]"
-						>
-							{m.home_categories_heading()}
-						</h2>
-						<Link
-							to="/search"
-							search={{ ...(storeId ? { storeId } : {}) }}
-							className="text-sm font-semibold text-[#2D5A44] hover:text-[#1B4332] dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors"
-						>
-							{m.common_see_all()}
-						</Link>
-					</div>
+				{((data?.popularCategories && data.popularCategories.length > 0) ||
+					Boolean(storeId)) && (
+					<section aria-labelledby="categories-heading">
+						<div className="flex items-baseline justify-between mb-4 md:mb-5">
+							<h2
+								id="categories-heading"
+								className="text-xl md:text-2xl font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]"
+							>
+								{m.home_categories_heading()}
+							</h2>
+							<Link
+								to="/search"
+								search={{ ...(storeId ? { storeId } : {}) }}
+								className="text-sm font-semibold text-[#2D5A44] hover:text-[#1B4332] dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors"
+							>
+								{m.common_see_all()}
+							</Link>
+						</div>
 
-					{data?.popularCategories && data.popularCategories.length > 0 ? (
-						<div className="flex gap-3.5 overflow-x-auto no-scrollbar -mx-4 px-4 scroll-px-4 pb-1 snap-x snap-proximity md:mx-0 md:px-0 md:scroll-px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-6 md:gap-4">
-							{data.popularCategories.map((category) => (
-								<Link
-									key={category.id}
-									to="/search"
-									search={{
-										categoryId: category.parentId || category.id,
-										...(category.parentId
-											? { subCategoryIds: [category.id] }
-											: {}),
-										...(storeId ? { storeId } : {}),
-									}}
-									className="group snap-start shrink-0 w-21.5 md:w-auto flex flex-col items-center gap-2 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] rounded-2xl"
-								>
-									<CategoryIcon
-										name={category.name}
-										parentName={category.parentName}
-										iconUrl={category.iconUrl ?? category.parentIconUrl}
-										loading="eager"
-										className="w-20 h-20 md:w-22 md:h-22 drop-shadow-[0_6px_14px_rgba(4,42,32,0.16)] transition-transform duration-200 group-hover:scale-105"
-									/>
-									<div className="flex flex-col items-center gap-0.5 w-full">
-										<span className="text-[13px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] group-hover:text-[#1B4332] dark:group-hover:text-emerald-300 transition-colors line-clamp-2 leading-tight">
-											{category.name}
-										</span>
-										<span className="hidden md:block text-[11px] text-[#5C665E] dark:text-[#9AA89E] font-medium">
-											{m.common_products_count({
-												count: category.productCount,
-											})}
-										</span>
-									</div>
-								</Link>
-							))}
-							<div className="w-0.5 shrink-0 md:hidden" aria-hidden="true" />
-						</div>
-					) : (
-						<div className="text-center py-10 px-4 bg-white dark:bg-[#16221C] rounded-2xl border border-[#EAE4D7] dark:border-[#24362D]">
-							<p className="text-[#5C665E] dark:text-[#9AA89E] text-sm font-medium">
-								{m.home_no_categories_for_store()}
-							</p>
-							{storeId && (
-								<button
-									type="button"
-									onClick={() => handleStoreSelect("all")}
-									className="mt-3 inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#E3EDE7] text-[#1B4332] text-xs font-semibold hover:bg-[#D5E5DC] transition-colors cursor-pointer"
-								>
-									{m.home_show_all_stores()}
-								</button>
-							)}
-						</div>
-					)}
-				</section>
+						{data?.popularCategories && data.popularCategories.length > 0 ? (
+							<div className="flex gap-3.5 overflow-x-auto no-scrollbar -mx-4 px-4 scroll-px-4 pb-1 snap-x snap-proximity md:mx-0 md:px-0 md:scroll-px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-6 md:gap-4">
+								{data.popularCategories.map((category) => (
+									<Link
+										key={category.id}
+										to="/search"
+										search={{
+											categoryId: category.id,
+											...(storeId ? { storeId } : {}),
+										}}
+										className="group snap-start shrink-0 w-21.5 md:w-auto flex flex-col items-center gap-2 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] rounded-2xl"
+									>
+										<CategoryIcon
+											name={category.name}
+											iconUrl={category.iconUrl}
+											loading="eager"
+											className="w-20 h-20 md:w-22 md:h-22 drop-shadow-[0_6px_14px_rgba(4,42,32,0.16)] transition-transform duration-200 group-hover:scale-105"
+										/>
+										<div className="flex flex-col items-center gap-0.5 w-full">
+											<span className="text-[13px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] group-hover:text-[#1B4332] dark:group-hover:text-emerald-300 transition-colors line-clamp-2 leading-tight">
+												{category.name}
+											</span>
+											<span className="hidden md:block text-[11px] text-[#5C665E] dark:text-[#9AA89E] font-medium">
+												{m.common_products_count({
+													count: category.productCount,
+												})}
+											</span>
+										</div>
+									</Link>
+								))}
+								<div className="w-0.5 shrink-0 md:hidden" aria-hidden="true" />
+							</div>
+						) : (
+							<div className="text-center py-10 px-4 bg-white dark:bg-[#16221C] rounded-2xl border border-[#EAE4D7] dark:border-[#24362D]">
+								<p className="text-[#5C665E] dark:text-[#9AA89E] text-sm font-medium">
+									{m.home_no_categories_for_store()}
+								</p>
+								{storeId && (
+									<button
+										type="button"
+										onClick={() => handleStoreSelect("all")}
+										className="mt-3 inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#E3EDE7] text-[#1B4332] text-xs font-semibold hover:bg-[#D5E5DC] transition-colors cursor-pointer"
+									>
+										{m.home_show_all_stores()}
+									</button>
+								)}
+							</div>
+						)}
+					</section>
+				)}
 
 				{/* Recently Added Section */}
 				<section aria-labelledby="recent-heading">
