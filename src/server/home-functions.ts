@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, countDistinct, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "#/db";
 import {
@@ -84,85 +84,38 @@ export const getHomeData = createServerFn({
 				.filter(Boolean);
 		}
 
-		const popularParentCategories = alias(
-			categories,
-			"popular_parent_categories",
-		);
+		const mainCategories = alias(categories, "main_categories");
+		const productCountExpr = sql<number>`count(distinct ${products.id})::int`;
 
-		const popularCategories = storeId
-			? await db
-					.select({
-						id: categories.id,
-						name: categories.name,
-						iconUrl: categories.iconUrl,
-						parentId: categories.parentId,
-						parentName: popularParentCategories.name,
-						parentIconUrl: popularParentCategories.iconUrl,
-						productCount: countDistinct(products.id),
-					})
-					.from(categories)
-					.leftJoin(
-						popularParentCategories,
-						eq(categories.parentId, popularParentCategories.id),
-					)
-					.innerJoin(
-						productCategories,
-						eq(categories.id, productCategories.categoryId),
-					)
-					.innerJoin(
-						products,
-						and(
-							eq(productCategories.productId, products.id),
-							eq(products.status, "approved"),
-						),
-					)
-					.innerJoin(
-						productStores,
-						and(
-							eq(products.id, productStores.productId),
-							eq(productStores.storeId, storeId),
-						),
-					)
-					.groupBy(
-						categories.id,
-						popularParentCategories.name,
-						popularParentCategories.iconUrl,
-					)
-					.orderBy(desc(countDistinct(products.id)))
-					.limit(6)
-			: await db
-					.select({
-						id: categories.id,
-						name: categories.name,
-						iconUrl: categories.iconUrl,
-						parentId: categories.parentId,
-						parentName: popularParentCategories.name,
-						parentIconUrl: popularParentCategories.iconUrl,
-						productCount: countDistinct(products.id),
-					})
-					.from(categories)
-					.leftJoin(
-						popularParentCategories,
-						eq(categories.parentId, popularParentCategories.id),
-					)
-					.leftJoin(
-						productCategories,
-						eq(categories.id, productCategories.categoryId),
-					)
-					.leftJoin(
-						products,
-						and(
-							eq(productCategories.productId, products.id),
-							eq(products.status, "approved"),
-						),
-					)
-					.groupBy(
-						categories.id,
-						popularParentCategories.name,
-						popularParentCategories.iconUrl,
-					)
-					.orderBy(desc(countDistinct(products.id)))
-					.limit(6);
+		const popularCategoryConditions = [
+			eq(products.status, "approved"),
+			isNull(mainCategories.parentId),
+		];
+
+		if (storeId) {
+			popularCategoryConditions.push(
+				sql`EXISTS (SELECT 1 FROM ${productStores} WHERE ${productStores.productId} = ${products.id} AND ${productStores.storeId} = ${storeId})`,
+			);
+		}
+
+		const popularCategories = await db
+			.select({
+				id: mainCategories.id,
+				name: mainCategories.name,
+				iconUrl: mainCategories.iconUrl,
+				productCount: productCountExpr,
+			})
+			.from(productCategories)
+			.innerJoin(products, eq(productCategories.productId, products.id))
+			.innerJoin(categories, eq(productCategories.categoryId, categories.id))
+			.innerJoin(
+				mainCategories,
+				sql`${mainCategories.id} = coalesce(${categories.parentId}, ${categories.id})`,
+			)
+			.where(and(...popularCategoryConditions))
+			.groupBy(mainCategories.id, mainCategories.name, mainCategories.iconUrl)
+			.orderBy(desc(productCountExpr), asc(mainCategories.name))
+			.limit(6);
 
 		return {
 			stores: allStores,
