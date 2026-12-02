@@ -1,13 +1,13 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "cn";
 import type * as React from "react";
-
 import { Button } from "#/components/ui/button.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Textarea } from "#/components/ui/textarea.tsx";
+import { cn } from "#/lib/utils.ts";
 
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
 	return (
+		// biome-ignore lint/a11y/useSemanticElements: InputGroup wraps a control and addons in a div with role="group" without fieldset layout side effects
 		<div
 			data-slot="input-group"
 			role="group"
@@ -61,6 +61,8 @@ function InputGroupAddon({
 	...props
 }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) {
 	return (
+		// biome-ignore lint/a11y/useSemanticElements: InputGroupAddon groups addon content in a div with role="group"
+		// biome-ignore lint/a11y/useKeyWithClickEvents: Clicking non-button addon content focuses the sibling input; keyboard users tab to the input directly
 		<div
 			role="group"
 			data-slot="input-group-addon"

@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, SlidersHorizontal, Store as StoreIcon, X } from "lucide-react";
-import { useState } from "react";
 
 import { BrandLogo } from "#/components/brand-logo";
 import { CategoryIcon } from "#/components/categories/category-icon";
@@ -10,11 +9,23 @@ import { LanguageSwitcher } from "#/components/language-switcher";
 import { SearchBar } from "#/components/search/search-bar";
 import { StoreAvatar } from "#/components/stores/store-avatar";
 import { StoreCard } from "#/components/stores/store-card";
+import { Badge } from "#/components/ui/badge";
+import { Button } from "#/components/ui/button";
+import { Card } from "#/components/ui/card";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "#/components/ui/popover";
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+} from "#/components/ui/empty";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
 import { homeQueryOptions } from "#/queries/home-queries";
@@ -37,7 +48,6 @@ export const Route = createFileRoute("/_protected/_public/")({
 function Home() {
 	const navigate = useNavigate();
 	const { storeId } = Route.useSearch();
-	const [isStoreFilterOpen, setIsStoreFilterOpen] = useState(false);
 
 	const { data } = useSuspenseQuery({
 		...homeQueryOptions(storeId),
@@ -46,7 +56,6 @@ function Home() {
 	const selectedStore = data?.stores?.find((s) => s.id === storeId);
 
 	const handleStoreSelect = (newStoreId: string) => {
-		setIsStoreFilterOpen(false);
 		navigate({
 			to: "/",
 			search: { storeId: newStoreId === "all" ? undefined : newStoreId },
@@ -87,23 +96,21 @@ function Home() {
 							variant="hero"
 							placeholder={m.home_search_placeholder()}
 							trailingSlot={
-								<Popover
-									open={isStoreFilterOpen}
-									onOpenChange={setIsStoreFilterOpen}
-								>
-									<PopoverTrigger asChild>
-										<button
+								<DropdownMenu>
+									<DropdownMenuTrigger asChild>
+										<Button
 											type="button"
+											variant="ghost"
 											aria-label={m.home_store_filter_aria()}
 											className={cn(
-												"relative h-full px-3.5 sm:px-4 flex items-center gap-2 text-xs font-semibold transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:bg-[#FAF8F5]",
+												"relative h-full rounded-none px-3.5 sm:px-4 gap-2 text-xs font-semibold shrink-0 focus-visible:ring-0 focus-visible:border-transparent focus-visible:bg-[#FAF8F5] dark:focus-visible:bg-[#1E2E26]",
 												selectedStore
-													? "text-[#1B4332] bg-[#FAF8F5] dark:bg-[#1E2E26] dark:text-[#CBE3D4]"
-													: "text-[#4A554E] hover:text-[#1B4332] hover:bg-[#FAF8F5] dark:text-[#9AA89E] dark:hover:bg-[#1E2E26]",
+													? "text-[#1B4332] bg-[#FAF8F5] hover:bg-[#FAF8F5] hover:text-[#1B4332] dark:bg-[#1E2E26] dark:text-[#CBE3D4] dark:hover:bg-[#1E2E26] dark:hover:text-[#CBE3D4]"
+													: "text-[#4A554E] hover:text-[#1B4332] hover:bg-[#FAF8F5] dark:text-[#9AA89E] dark:hover:text-[#CBE3D4] dark:hover:bg-[#1E2E26]",
 											)}
 										>
 											<SlidersHorizontal
-												className="w-4 h-4 shrink-0"
+												className="size-4 shrink-0"
 												strokeWidth={2}
 												aria-hidden="true"
 											/>
@@ -118,47 +125,52 @@ function Home() {
 													aria-hidden="true"
 												/>
 											)}
-										</button>
-									</PopoverTrigger>
-									<PopoverContent
+										</Button>
+									</DropdownMenuTrigger>
+									<DropdownMenuContent
 										align="end"
 										sideOffset={8}
 										className="w-60 p-1.5 rounded-2xl border border-[#EAE4D7] dark:border-[#24362D] bg-white dark:bg-[#16221C] shadow-xl"
 									>
-										<div className="px-2.5 py-2 border-b border-[#F3EFE6] dark:border-[#24362D] mb-1">
-											<p className="text-[11px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E]">
-												{m.home_filter_by_store()}
-											</p>
-										</div>
+										<DropdownMenuLabel className="px-2.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E]">
+											{m.home_filter_by_store()}
+										</DropdownMenuLabel>
+										<DropdownMenuSeparator className="mx-0 my-1 bg-[#F3EFE6] dark:bg-[#24362D]" />
 										<div className="max-h-64 overflow-y-auto space-y-0.5">
-											<button
-												type="button"
-												onClick={() => handleStoreSelect("all")}
+											<DropdownMenuItem
+												onSelect={() => handleStoreSelect("all")}
 												className={cn(
-													"w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer text-left",
+													"flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium cursor-pointer",
 													!storeId
-														? "bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold"
-														: "text-[#1B3328] dark:text-[#EDF2EE] hover:bg-[#FAF8F5] dark:hover:bg-[#1E2E26]",
+														? "bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold focus:bg-[#E3EDE7] dark:focus:bg-[#1E3A2C] focus:text-[#1B4332] dark:focus:text-[#CBE3D4]"
+														: "text-[#1B3328] dark:text-[#EDF2EE] focus:bg-[#FAF8F5] dark:focus:bg-[#1E2E26] focus:text-[#1B3328] dark:focus:text-[#EDF2EE]",
 												)}
 											>
 												<span className="flex items-center gap-2">
-													<StoreIcon className="w-4 h-4 opacity-70" />
+													<StoreIcon
+														className="size-4 opacity-70 text-current"
+														aria-hidden="true"
+													/>
 													<span>{m.common_all_stores_title()}</span>
 												</span>
-												{!storeId && <Check className="w-4 h-4 shrink-0" />}
-											</button>
+												{!storeId && (
+													<Check
+														className="size-4 shrink-0 text-current"
+														aria-hidden="true"
+													/>
+												)}
+											</DropdownMenuItem>
 											{data?.stores?.map((store) => {
 												const isSelected = storeId === store.id;
 												return (
-													<button
+													<DropdownMenuItem
 														key={store.id}
-														type="button"
-														onClick={() => handleStoreSelect(store.id)}
+														onSelect={() => handleStoreSelect(store.id)}
 														className={cn(
-															"w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer text-left",
+															"flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium cursor-pointer",
 															isSelected
-																? "bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold"
-																: "text-[#1B3328] dark:text-[#EDF2EE] hover:bg-[#FAF8F5] dark:hover:bg-[#1E2E26]",
+																? "bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold focus:bg-[#E3EDE7] dark:focus:bg-[#1E3A2C] focus:text-[#1B4332] dark:focus:text-[#CBE3D4]"
+																: "text-[#1B3328] dark:text-[#EDF2EE] focus:bg-[#FAF8F5] dark:focus:bg-[#1E2E26] focus:text-[#1B3328] dark:focus:text-[#EDF2EE]",
 														)}
 													>
 														<span className="flex items-center gap-2 min-w-0">
@@ -170,34 +182,42 @@ function Home() {
 															<span className="truncate">{store.name}</span>
 														</span>
 														{isSelected && (
-															<Check className="w-4 h-4 shrink-0" />
+															<Check
+																className="size-4 shrink-0 text-current"
+																aria-hidden="true"
+															/>
 														)}
-													</button>
+													</DropdownMenuItem>
 												);
 											})}
 										</div>
-									</PopoverContent>
-								</Popover>
+									</DropdownMenuContent>
+								</DropdownMenu>
 							}
 						/>
 
 						{/* Active Store Filter Pill */}
 						{selectedStore && (
 							<div className="mt-3 flex items-center gap-2">
-								<span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF4E6]/15 border border-[#FBF4E6]/25 px-3 py-1 text-xs font-medium text-[#FBF4E6]">
-									<StoreIcon className="w-3.5 h-3.5" aria-hidden="true" />
+								<Badge
+									variant="secondary"
+									className="gap-1.5 rounded-full bg-[#FBF4E6]/15 border border-[#FBF4E6]/25 pl-3 pr-1.5 py-1 text-xs font-medium text-[#FBF4E6]"
+								>
+									<StoreIcon className="size-3.5" aria-hidden="true" />
 									<span>
 										{m.home_active_store_pill({ store: selectedStore.name })}
 									</span>
-									<button
+									<Button
 										type="button"
+										variant="ghost"
+										size="icon-xs"
 										onClick={() => handleStoreSelect("all")}
 										aria-label={m.home_clear_store_filter()}
-										className="ml-0.5 rounded-full p-0.5 hover:bg-[#FBF4E6]/20 transition-colors cursor-pointer"
+										className="ml-0.5 size-5 p-0 rounded-full text-[#FBF4E6] hover:bg-[#FBF4E6]/20 hover:text-[#FBF4E6] dark:hover:bg-[#FBF4E6]/20"
 									>
-										<X className="w-3 h-3" />
-									</button>
-								</span>
+										<X className="size-3" aria-hidden="true" />
+									</Button>
+								</Badge>
 							</div>
 						)}
 					</div>
@@ -259,20 +279,28 @@ function Home() {
 								<div className="w-0.5 shrink-0 md:hidden" aria-hidden="true" />
 							</div>
 						) : (
-							<div className="text-center py-10 px-4 bg-white dark:bg-[#16221C] rounded-2xl border border-[#EAE4D7] dark:border-[#24362D]">
-								<p className="text-[#5C665E] dark:text-[#9AA89E] text-sm font-medium">
-									{m.home_no_categories_for_store()}
-								</p>
-								{storeId && (
-									<button
-										type="button"
-										onClick={() => handleStoreSelect("all")}
-										className="mt-3 inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#E3EDE7] text-[#1B4332] text-xs font-semibold hover:bg-[#D5E5DC] transition-colors cursor-pointer"
-									>
-										{m.home_show_all_stores()}
-									</button>
-								)}
-							</div>
+							<Card className="py-0 gap-0 rounded-2xl bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] shadow-none">
+								<Empty className="py-10 px-4 md:py-10 gap-3">
+									<EmptyHeader>
+										<EmptyDescription className="text-[#5C665E] dark:text-[#9AA89E] font-medium">
+											{m.home_no_categories_for_store()}
+										</EmptyDescription>
+									</EmptyHeader>
+									{storeId && (
+										<EmptyContent>
+											<Button
+												type="button"
+												variant="secondary"
+												size="sm"
+												onClick={() => handleStoreSelect("all")}
+												className="h-auto px-3.5 py-1.5 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] text-xs font-semibold hover:bg-[#D5E5DC] dark:hover:bg-[#264837]"
+											>
+												{m.home_show_all_stores()}
+											</Button>
+										</EmptyContent>
+									)}
+								</Empty>
+							</Card>
 						)}
 					</section>
 				)}
@@ -313,11 +341,15 @@ function Home() {
 							<div className="w-0.5 shrink-0 md:hidden" aria-hidden="true" />
 						</div>
 					) : (
-						<div className="text-center py-10 px-4 bg-white dark:bg-[#16221C] rounded-2xl border border-[#EAE4D7] dark:border-[#24362D]">
-							<p className="text-[#5C665E] dark:text-[#9AA89E] text-sm font-medium">
-								{m.home_no_products_yet()}
-							</p>
-						</div>
+						<Card className="py-0 gap-0 rounded-2xl bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] shadow-none">
+							<Empty className="py-10 px-4 md:py-10 gap-2">
+								<EmptyHeader>
+									<EmptyDescription className="text-[#5C665E] dark:text-[#9AA89E] font-medium">
+										{m.home_no_products_yet()}
+									</EmptyDescription>
+								</EmptyHeader>
+							</Empty>
+						</Card>
 					)}
 				</section>
 

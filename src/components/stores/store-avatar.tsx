@@ -1,3 +1,4 @@
+import { Avatar, AvatarFallback, AvatarImage } from "#/components/ui/avatar";
 import { cn } from "#/lib/utils";
 
 const STORE_AVATAR_PALETTES = [
@@ -37,10 +38,17 @@ type StoreAvatarProps = {
 };
 
 const SIZE_CLASSES = {
-	xs: "w-5 h-5 text-[9px] rounded-full",
-	sm: "w-6 h-6 text-[10px] rounded-full",
-	md: "w-10 h-10 text-xs rounded-xl",
-	lg: "w-12 h-12 text-sm rounded-2xl",
+	xs: "size-5 text-[9px] rounded-full",
+	sm: "size-6 text-[10px] rounded-full",
+	md: "size-10 text-xs rounded-xl",
+	lg: "size-12 text-sm rounded-2xl",
+} as const;
+
+const RADIUS_CLASSES = {
+	xs: "rounded-full",
+	sm: "rounded-full",
+	md: "rounded-xl",
+	lg: "rounded-2xl",
 } as const;
 
 /**
@@ -53,35 +61,33 @@ export function StoreAvatar({
 	size = "md",
 	className,
 }: StoreAvatarProps) {
-	if (logoUrl) {
-		return (
-			<img
-				src={logoUrl}
-				alt=""
-				className={cn(
-					"object-cover shrink-0 border border-[#EAE4D7] dark:border-[#24362D] bg-white",
-					SIZE_CLASSES[size],
-					className,
-				)}
-				loading="lazy"
-			/>
-		);
-	}
-
 	const initials = getStoreInitials(name);
 	const palette = getPaletteForStore(name);
+	const radiusClass = RADIUS_CLASSES[size];
 
 	return (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"inline-flex items-center justify-center shrink-0 border font-extrabold tracking-tight select-none",
-				SIZE_CLASSES[size],
-				palette,
-				className,
-			)}
-		>
-			{initials}
-		</span>
+		<Avatar className={cn(SIZE_CLASSES[size], className)}>
+			{logoUrl ? (
+				<AvatarImage
+					src={logoUrl}
+					alt=""
+					loading="lazy"
+					className={cn(
+						"object-cover border border-[#EAE4D7] dark:border-[#24362D] bg-white",
+						radiusClass,
+					)}
+				/>
+			) : null}
+			<AvatarFallback
+				aria-hidden="true"
+				className={cn(
+					"border font-extrabold tracking-tight text-[length:inherit]",
+					radiusClass,
+					palette,
+				)}
+			>
+				{initials}
+			</AvatarFallback>
+		</Avatar>
 	);
 }

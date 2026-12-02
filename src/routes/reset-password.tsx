@@ -12,6 +12,7 @@ import {
 	useAuthErrorAnnouncer,
 } from "#/components/auth/auth-fields";
 import { AuthShell } from "#/components/auth/auth-shell";
+import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { getLocalizedAuthError } from "#/lib/i18n";
 import { m } from "#/paraglide/messages.js";
@@ -103,12 +104,12 @@ function ResetPassword() {
 							{m.auth_reset_invalid_body()}
 						</p>
 					</div>
-					<Link
-						to="/forgot-password"
-						className="inline-flex w-full min-h-12 items-center justify-center px-5 py-3 rounded-xl bg-[#1B4332] text-[#FCE8C6] hover:bg-[#245540] dark:bg-[#CBE3D4] dark:text-[#12241B] dark:hover:bg-[#DCECE2] font-bold text-sm transition-colors"
+					<Button
+						asChild
+						className="w-full h-auto min-h-12 px-5 py-3 rounded-xl bg-[#1B4332] text-[#FCE8C6] hover:bg-[#245540] dark:bg-[#CBE3D4] dark:text-[#12241B] dark:hover:bg-[#DCECE2] font-bold text-sm"
 					>
-						{m.auth_reset_request_new()}
-					</Link>
+						<Link to="/forgot-password">{m.auth_reset_request_new()}</Link>
+					</Button>
 				</output>
 			) : (
 				<form

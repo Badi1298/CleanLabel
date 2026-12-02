@@ -8,7 +8,7 @@ import {
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
-import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
+import { AlertTriangle, ExternalLink } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AddStoreDialog } from "#/components/AddStoreDialog";
@@ -16,6 +16,7 @@ import {
 	AdminDataTable,
 	DeleteIconButton,
 } from "#/components/admin/AdminDataTable";
+import { Alert, AlertDescription } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -25,6 +26,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { Spinner } from "#/components/ui/spinner";
 import {
 	storeExclusiveProductsQueryOptions,
 	storesQueryOptions,
@@ -96,7 +98,10 @@ function DeleteStoreDialog({
 			<DialogContent className="max-w-md sm:max-w-lg">
 				{isLoading ? (
 					<div className="py-8 flex flex-col items-center justify-center gap-3">
-						<Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+						<Spinner
+							className="size-8 text-emerald-600"
+							aria-label="Checking store products"
+						/>
 						<p className="text-sm text-slate-500">Checking store products...</p>
 					</div>
 				) : hasExclusiveProducts ? (
@@ -116,10 +121,12 @@ function DeleteStoreDialog({
 							</DialogDescription>
 						</DialogHeader>
 
-						<div className="my-2 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 rounded-lg text-xs text-amber-800 dark:text-amber-300">
-							No product should remain without a store. Please reassign or add
-							another store to these products before deleting this store:
-						</div>
+						<Alert className="my-2 bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-300">
+							<AlertDescription className="text-xs text-amber-800 dark:text-amber-300">
+								No product should remain without a store. Please reassign or add
+								another store to these products before deleting this store:
+							</AlertDescription>
+						</Alert>
 
 						<div className="max-h-56 overflow-y-auto space-y-2 pr-1 border border-slate-200 dark:border-slate-800 rounded-lg p-2 bg-slate-50 dark:bg-slate-900/50">
 							{exclusiveProducts?.map((p) => (
@@ -133,14 +140,21 @@ function DeleteStoreDialog({
 										</p>
 										<p className="text-xs text-slate-500 truncate">{p.brand}</p>
 									</div>
-									<Link
-										to="/admin/add-product"
-										search={{ productId: p.id }}
-										target="_blank"
-										className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 px-2.5 py-1.5 rounded-md transition-colors"
+									<Button
+										asChild
+										variant="ghost"
+										size="sm"
+										className="shrink-0 h-auto px-2.5 py-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
 									>
-										Edit <ExternalLink className="w-3 h-3" />
-									</Link>
+										<Link
+											to="/admin/add-product"
+											search={{ productId: p.id }}
+											target="_blank"
+										>
+											Edit{" "}
+											<ExternalLink className="size-3" aria-hidden="true" />
+										</Link>
+									</Button>
 								</div>
 							))}
 						</div>

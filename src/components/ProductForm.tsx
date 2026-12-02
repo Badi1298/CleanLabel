@@ -47,6 +47,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { Textarea } from "#/components/ui/textarea";
 import {
 	Tooltip,
@@ -61,7 +62,6 @@ import {
 	normalizeAdditivePhrase,
 	suggestScoreFromAdditivesCount,
 } from "#/lib/additive-highlighting";
-import { cn } from "#/lib/utils";
 
 export type ProductFormValues = {
 	barcode: string;
@@ -152,13 +152,14 @@ function PhotoUploadCard({
 								alt={`${label} preview`}
 								className="max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
 							/>
-							<span
+							<Badge
+								variant="outline"
 								aria-hidden="true"
-								className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 shadow-xs"
+								className="absolute bottom-2.5 right-2.5 bg-white/90 dark:bg-slate-900/90 border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 shadow-xs"
 							>
-								<Maximize2 className="w-3 h-3" />
+								<Maximize2 className="size-3" aria-hidden="true" />
 								<span>View full</span>
-							</span>
+							</Badge>
 						</button>
 						<div className="px-3 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 flex flex-wrap items-center justify-between gap-2">
 							<span className="text-xs text-muted-foreground">
@@ -172,7 +173,7 @@ function PhotoUploadCard({
 									className="h-7 px-2 text-xs"
 									onClick={onPreview}
 								>
-									<Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+									<Maximize2 className="size-3.5" aria-hidden="true" />
 									<span>Preview</span>
 								</Button>
 								<Button
@@ -182,7 +183,7 @@ function PhotoUploadCard({
 									className="h-7 px-2.5 text-xs"
 									onClick={() => fileInputRef.current?.click()}
 								>
-									<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+									<RefreshCw className="size-3.5" aria-hidden="true" />
 									<span>Change</span>
 								</Button>
 								<Tooltip>
@@ -200,7 +201,7 @@ function PhotoUploadCard({
 												onChange(null);
 											}}
 										>
-											<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+											<Trash2 className="size-3.5" aria-hidden="true" />
 										</Button>
 									</TooltipTrigger>
 									<TooltipContent>Remove photo</TooltipContent>
@@ -265,32 +266,23 @@ function ProductPhotoPreviewDialog({
 							</DialogDescription>
 						</div>
 						{hasBoth && (
-							<div className="inline-flex items-center gap-1 rounded-lg bg-muted p-1">
-								<button
-									type="button"
-									onClick={() => onSelectSide("front")}
-									className={cn(
-										"px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
-										resolvedSide === "front"
-											? "bg-background text-foreground shadow-2xs"
-											: "text-muted-foreground hover:text-foreground",
-									)}
-								>
-									Front
-								</button>
-								<button
-									type="button"
-									onClick={() => onSelectSide("back")}
-									className={cn(
-										"px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
-										resolvedSide === "back"
-											? "bg-background text-foreground shadow-2xs"
-											: "text-muted-foreground hover:text-foreground",
-									)}
-								>
-									Back
-								</button>
-							</div>
+							<Tabs
+								value={resolvedSide}
+								onValueChange={(value) => {
+									if (value === "front" || value === "back") {
+										onSelectSide(value);
+									}
+								}}
+							>
+								<TabsList>
+									<TabsTrigger value="front" className="px-2.5 py-1 text-xs">
+										Front
+									</TabsTrigger>
+									<TabsTrigger value="back" className="px-2.5 py-1 text-xs">
+										Back
+									</TabsTrigger>
+								</TabsList>
+							</Tabs>
 						)}
 					</div>
 				</DialogHeader>
@@ -640,7 +632,7 @@ export function ProductForm({
 														size="sm"
 														className="h-6 px-2 text-xs"
 													>
-														<Plus className="w-3 h-3 mr-1" /> Add New
+														<Plus className="size-3 mr-1" /> Add New
 													</Button>
 												}
 											/>
@@ -728,7 +720,7 @@ export function ProductForm({
 														size="sm"
 														className="h-6 px-2 text-xs"
 													>
-														<Plus className="w-3 h-3 mr-1" /> Add New
+														<Plus className="size-3 mr-1" /> Add New
 													</Button>
 												}
 											/>
@@ -933,7 +925,7 @@ export function ProductForm({
 														onClick={handleMarkSelected}
 													>
 														<Highlighter
-															className="w-3.5 h-3.5"
+															className="size-3.5"
 															aria-hidden="true"
 														/>
 														<span>Mark selected as additive</span>
@@ -946,10 +938,7 @@ export function ProductForm({
 														disabled={!hasRawText}
 														onClick={handleAutoDetect}
 													>
-														<Sparkles
-															className="w-3.5 h-3.5"
-															aria-hidden="true"
-														/>
+														<Sparkles className="size-3.5" aria-hidden="true" />
 														<span>Auto-detect additives</span>
 													</Button>
 
@@ -962,7 +951,7 @@ export function ProductForm({
 															onClick={handleConfirmZero}
 														>
 															<CheckCircle2
-																className="w-3.5 h-3.5"
+																className="size-3.5"
 																aria-hidden="true"
 															/>
 															<span>
@@ -982,17 +971,18 @@ export function ProductForm({
 																isPhraseFoundInText(rawText, phrase);
 
 															return (
-																<span
+																<Badge
 																	key={phrase}
+																	variant="outline"
 																	className={
 																		foundInText
-																			? "inline-flex items-center gap-1.5 rounded-full border border-amber-400/75 dark:border-amber-700/70 bg-amber-100/90 dark:bg-amber-950/70 px-2.5 py-1 text-xs font-semibold text-[#78350F] dark:text-amber-200"
-																			: "inline-flex items-center gap-1.5 rounded-full border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 text-xs font-semibold text-rose-800 dark:text-rose-200"
+																			? "gap-1.5 border-amber-400/75 dark:border-amber-700/70 bg-amber-100/90 dark:bg-amber-950/70 px-2.5 py-1 text-xs font-semibold text-[#78350F] dark:text-amber-200"
+																			: "gap-1.5 border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 text-xs font-semibold text-rose-800 dark:text-rose-200"
 																	}
 																>
 																	{!foundInText && (
 																		<AlertTriangle
-																			className="w-3.5 h-3.5 shrink-0"
+																			className="size-3.5 shrink-0"
 																			aria-hidden="true"
 																		/>
 																	)}
@@ -1002,15 +992,17 @@ export function ProductForm({
 																			(not in label text)
 																		</span>
 																	)}
-																	<button
+																	<Button
 																		type="button"
+																		variant="ghost"
+																		size="icon-xs"
 																		onClick={() => handleRemovePhrase(phrase)}
 																		aria-label={`Remove ${phrase}`}
-																		className="ml-0.5 rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
+																		className="ml-0.5 size-4 p-0 rounded-full hover:bg-black/10 dark:hover:bg-white/10"
 																	>
-																		<X className="w-3 h-3" aria-hidden="true" />
-																	</button>
-																</span>
+																		<X className="size-3" aria-hidden="true" />
+																	</Button>
+																</Badge>
 															);
 														})}
 													</div>
@@ -1069,7 +1061,7 @@ export function ProductForm({
 														size="sm"
 														className="h-6 px-2 text-xs"
 													>
-														<Plus className="w-3 h-3 mr-1" /> Add New
+														<Plus className="size-3 mr-1" /> Add New
 													</Button>
 												}
 											/>

@@ -182,16 +182,6 @@ body {
   }
 }
 
-/* Native <dialog> modal scroll containment */
-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
 /* Fixed-height landing info dialog body: stable gutter, themed scrollbar, scroll-edge shadows */
 .landing-dialog-scroll {
   --scrollbar-thumb: var(--muted-foreground);

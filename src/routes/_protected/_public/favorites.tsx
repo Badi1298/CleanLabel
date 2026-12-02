@@ -3,8 +3,25 @@ import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
 import { Heart, Search, SearchX, X } from "lucide-react";
 import { useState } from "react";
 import { ProductCard } from "#/components/home/product-card";
+import { Badge } from "#/components/ui/badge";
+import { Button } from "#/components/ui/button";
+import { Card } from "#/components/ui/card";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "#/components/ui/empty";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupButton,
+	InputGroupInput,
+} from "#/components/ui/input-group";
 import { Skeleton } from "#/components/ui/skeleton";
-import { cn } from "#/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group";
 import { m } from "#/paraglide/messages.js";
 import { userFavoriteProductsQueryOptions } from "#/queries/profile-queries";
 
@@ -93,61 +110,64 @@ function FavoritesPage() {
 					</div>
 
 					{/* Pill Search Input */}
-					<form
-						onSubmit={(e) => e.preventDefault()}
-						className="mt-5 max-w-xl flex items-center w-full rounded-full bg-white dark:bg-[#16221C] border border-[#EAE4D7]/80 dark:border-[#2C4035] shadow-[0_8px_24px_rgba(11,31,22,0.2)] h-11 md:h-12 overflow-hidden focus-within:ring-2 focus-within:ring-[#FCE8C6]/70 transition-shadow"
-					>
-						<span className="pl-4 pr-2.5 flex items-center justify-center text-[#687069] dark:text-[#9AA89E] shrink-0">
-							<Search
-								className="w-4.5 h-4.5"
-								strokeWidth={2}
-								aria-hidden="true"
-							/>
-						</span>
-						<input
-							type="search"
-							placeholder={m.favorites_search_placeholder()}
-							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							aria-label={m.favorites_search_aria()}
-							className="flex-1 min-w-0 h-full bg-transparent text-sm md:text-[15px] text-[#1B3328] dark:text-[#EDF2EE] placeholder:text-[#7D857E] dark:placeholder:text-[#8E9B92] focus:outline-none pr-3 [&::-webkit-search-cancel-button]:hidden"
-						/>
-						{searchQuery.length > 0 && (
-							<button
-								type="button"
-								onClick={() => setSearchQuery("")}
-								aria-label={m.favorites_clear_search()}
-								className="p-2 mr-1.5 rounded-full text-[#7D857E] hover:text-[#1B3328] hover:bg-[#FAF8F5] dark:hover:bg-[#1E2E26] transition-colors cursor-pointer shrink-0"
+					<form onSubmit={(e) => e.preventDefault()} className="mt-5 max-w-xl">
+						<InputGroup className="h-11 md:h-12 rounded-full bg-white dark:bg-[#16221C] border-[#EAE4D7]/80 dark:border-[#2C4035] shadow-[0_8px_24px_rgba(11,31,22,0.2)] overflow-hidden has-[[data-slot=input-group-control]:focus-visible]:border-[#FCE8C6]/70 has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-[#FCE8C6]/70">
+							<InputGroupAddon
+								align="inline-start"
+								className="pl-4 pr-0.5 text-[#687069] dark:text-[#9AA89E]"
 							>
-								<X className="w-4 h-4" aria-hidden="true" />
-							</button>
-						)}
+								<Search
+									className="size-4.5"
+									strokeWidth={2}
+									aria-hidden="true"
+								/>
+							</InputGroupAddon>
+							<InputGroupInput
+								type="search"
+								placeholder={m.favorites_search_placeholder()}
+								value={searchQuery}
+								onChange={(e) => setSearchQuery(e.target.value)}
+								aria-label={m.favorites_search_aria()}
+								className="h-full text-sm md:text-[15px] text-[#1B3328] dark:text-[#EDF2EE] placeholder:text-[#7D857E] dark:placeholder:text-[#8E9B92] [&::-webkit-search-cancel-button]:hidden"
+							/>
+							{searchQuery.length > 0 && (
+								<InputGroupAddon align="inline-end" className="pr-3">
+									<InputGroupButton
+										type="button"
+										size="icon-sm"
+										onClick={() => setSearchQuery("")}
+										aria-label={m.favorites_clear_search()}
+										className="rounded-full text-[#7D857E] hover:text-[#1B3328] hover:bg-[#FAF8F5] dark:hover:bg-[#1E2E26]"
+									>
+										<X className="size-4" aria-hidden="true" />
+									</InputGroupButton>
+								</InputGroupAddon>
+							)}
+						</InputGroup>
 					</form>
 
 					{/* Score Filter Pills */}
 					{favorites && favorites.length > 0 && (
-						<fieldset className="mt-4 flex flex-wrap items-center gap-2 border-0 p-0 m-0">
-							<legend className="sr-only">{m.favorites_filter_legend()}</legend>
-							{scoreFilterOptions.map((option) => {
-								const isActive = scoreFilter === option.value;
-								return (
-									<button
-										key={option.value}
-										type="button"
-										aria-pressed={isActive}
-										onClick={() => setScoreFilter(option.value)}
-										className={cn(
-											"min-h-8 px-3.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer",
-											isActive
-												? "bg-[#FCE8C6] text-[#1B4332] border-[#FCE8C6] font-bold shadow-xs"
-												: "bg-[#FBF4E6]/12 text-[#FCE8C6] border-[#FBF4E6]/20 hover:bg-[#FBF4E6]/20",
-										)}
-									>
-										{option.label}
-									</button>
-								);
-							})}
-						</fieldset>
+						<ToggleGroup
+							type="single"
+							value={scoreFilter}
+							spacing={2}
+							aria-label={m.favorites_filter_legend()}
+							onValueChange={(val) => {
+								if (val) setScoreFilter(val as ScoreFilter);
+							}}
+							className="mt-4 flex-wrap gap-2"
+						>
+							{scoreFilterOptions.map((option) => (
+								<ToggleGroupItem
+									key={option.value}
+									value={option.value}
+									className="h-auto min-h-8 px-3.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer bg-[#FBF4E6]/12 text-[#FCE8C6] border-[#FBF4E6]/20 hover:bg-[#FBF4E6]/20 hover:text-[#FCE8C6] data-[state=on]:bg-[#FCE8C6] data-[state=on]:text-[#1B4332] data-[state=on]:border-[#FCE8C6] data-[state=on]:font-bold data-[state=on]:shadow-xs data-[state=on]:hover:bg-[#FCE8C6] data-[state=on]:hover:text-[#1B4332]"
+								>
+									{option.label}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
 					)}
 				</div>
 			</section>
@@ -165,11 +185,14 @@ function FavoritesPage() {
 								: m.favorites_saved_heading()}
 						</h2>
 						{!isPending && (
-							<span className="inline-flex items-center rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] px-2.5 py-1 text-xs font-semibold tabular-nums shrink-0">
+							<Badge
+								variant="secondary"
+								className="rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] px-2.5 py-1 text-xs font-semibold tabular-nums shrink-0"
+							>
 								{m.common_products_count({
 									count: filteredFavorites.length,
 								})}
-							</span>
+							</Badge>
 						)}
 					</div>
 
@@ -186,42 +209,60 @@ function FavoritesPage() {
 							))}
 						</div>
 					) : favorites && favorites.length > 0 ? (
-						<div className="text-center py-16 px-4 bg-white dark:bg-[#16221C] rounded-2xl border border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
-							<div className="w-12 h-12 rounded-full bg-[#F3EFE6] dark:bg-[#1E2C25] text-[#5C665E] dark:text-[#9AA89E] flex items-center justify-center mx-auto mb-3">
-								<SearchX className="w-5 h-5" aria-hidden="true" />
-							</div>
-							<h3 className="text-lg font-bold text-[#1B3328] dark:text-[#EDF2EE]">
-								{m.favorites_no_match_title()}
-							</h3>
-							<p className="text-sm text-[#5C665E] dark:text-[#9AA89E] mt-1 max-w-sm mx-auto">
-								{m.favorites_no_match_desc()}
-							</p>
-							<button
-								type="button"
-								onClick={clearFilters}
-								className="mt-5 inline-flex items-center px-4 py-2 rounded-full bg-[#1B4332] text-[#FCE8C6] text-xs font-bold hover:bg-[#245540] transition-colors cursor-pointer"
-							>
-								{m.favorites_clear_filters()}
-							</button>
-						</div>
+						<Card className="py-0 gap-0 rounded-2xl bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
+							<Empty className="py-16 px-4 md:py-16 gap-5">
+								<EmptyHeader>
+									<EmptyMedia
+										variant="icon"
+										className="size-12 rounded-full bg-[#F3EFE6] dark:bg-[#1E2C25] text-[#5C665E] dark:text-[#9AA89E] mb-1 [&_svg:not([class*='size-'])]:size-5"
+									>
+										<SearchX className="size-5" aria-hidden="true" />
+									</EmptyMedia>
+									<EmptyTitle className="text-lg font-bold text-[#1B3328] dark:text-[#EDF2EE]">
+										{m.favorites_no_match_title()}
+									</EmptyTitle>
+									<EmptyDescription className="text-sm text-[#5C665E] dark:text-[#9AA89E]">
+										{m.favorites_no_match_desc()}
+									</EmptyDescription>
+								</EmptyHeader>
+								<EmptyContent>
+									<Button
+										type="button"
+										onClick={clearFilters}
+										className="h-auto px-4 py-2 rounded-full bg-[#1B4332] text-[#FCE8C6] text-xs font-bold hover:bg-[#245540]"
+									>
+										{m.favorites_clear_filters()}
+									</Button>
+								</EmptyContent>
+							</Empty>
+						</Card>
 					) : (
-						<div className="text-center py-16 px-4 bg-white dark:bg-[#16221C] rounded-2xl border border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
-							<div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/50 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto mb-3">
-								<Heart className="w-5 h-5" aria-hidden="true" />
-							</div>
-							<h3 className="text-lg font-bold text-[#1B3328] dark:text-[#EDF2EE]">
-								{m.favorites_empty_title()}
-							</h3>
-							<p className="text-sm text-[#5C665E] dark:text-[#9AA89E] mt-1 max-w-md mx-auto">
-								{m.favorites_empty_desc()}
-							</p>
-							<Link
-								to="/search"
-								className="mt-5 inline-flex items-center px-5 py-2.5 rounded-full bg-[#1B4332] text-[#FCE8C6] text-xs font-bold hover:bg-[#245540] transition-colors"
-							>
-								{m.favorites_browse_cta()}
-							</Link>
-						</div>
+						<Card className="py-0 gap-0 rounded-2xl bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] shadow-[0_2px_10px_rgba(27,67,50,0.03)]">
+							<Empty className="py-16 px-4 md:py-16 gap-5">
+								<EmptyHeader className="max-w-md">
+									<EmptyMedia
+										variant="icon"
+										className="size-12 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/50 text-rose-600 dark:text-rose-300 mb-1 [&_svg:not([class*='size-'])]:size-5"
+									>
+										<Heart className="size-5" aria-hidden="true" />
+									</EmptyMedia>
+									<EmptyTitle className="text-lg font-bold text-[#1B3328] dark:text-[#EDF2EE]">
+										{m.favorites_empty_title()}
+									</EmptyTitle>
+									<EmptyDescription className="text-sm text-[#5C665E] dark:text-[#9AA89E]">
+										{m.favorites_empty_desc()}
+									</EmptyDescription>
+								</EmptyHeader>
+								<EmptyContent>
+									<Button
+										asChild
+										className="h-auto px-5 py-2.5 rounded-full bg-[#1B4332] text-[#FCE8C6] text-xs font-bold hover:bg-[#245540]"
+									>
+										<Link to="/search">{m.favorites_browse_cta()}</Link>
+									</Button>
+								</EmptyContent>
+							</Empty>
+						</Card>
 					)}
 				</section>
 			</main>

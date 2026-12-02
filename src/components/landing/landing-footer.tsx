@@ -6,6 +6,7 @@ import {
 	getSocialLinks,
 	type InfoModalTopic,
 } from "#/components/landing/landing-data";
+import { Button } from "#/components/ui/button";
 import { Separator } from "#/components/ui/separator";
 import { usePwaInstall } from "#/lib/pwa-install";
 import { m } from "#/paraglide/messages.js";
@@ -141,13 +142,14 @@ export function LandingFooter({
 											{item.label}
 										</Link>
 									) : (
-										<button
+										<Button
 											type="button"
+											variant="link"
 											onClick={() => onOpenInfoModal(item.topicId)}
-											className={`${legalLinkClassName} cursor-pointer`}
+											className={`${legalLinkClassName} h-auto px-0 py-1 justify-start whitespace-normal text-left font-semibold`}
 										>
 											{item.label}
-										</button>
+										</Button>
 									)}
 								</li>
 							))}

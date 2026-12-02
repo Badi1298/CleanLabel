@@ -6,7 +6,6 @@ import {
 	CheckCircle,
 	ExternalLink,
 	Eye,
-	Loader2,
 	Package,
 	Store,
 	X,
@@ -14,6 +13,7 @@ import {
 import { useState } from "react";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { toast } from "sonner";
+import { StoreAvatar } from "#/components/stores/store-avatar";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -36,6 +36,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "#/components/ui/empty";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import {
@@ -45,6 +52,9 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { Spinner } from "#/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group";
 import { storesQueryOptions } from "#/queries/store-queries";
 import {
 	pendingStoreSubmissionsCountQueryOptions,
@@ -191,71 +201,89 @@ function StoreSubmissionsAdminPage() {
 						Store Submissions
 					</h1>
 					<p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-						Review user-reported product availability and verify store locations.
+						Review user-reported product availability and verify store
+						locations.
 					</p>
 				</div>
 
 				{/* Filter Tabs */}
-				<div className="flex flex-wrap bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl self-start">
-					<Button
-						variant={statusFilter === "pending_review" ? "default" : "ghost"}
+				<ToggleGroup
+					type="single"
+					spacing={1}
+					value={statusFilter}
+					onValueChange={(val) => {
+						if (val) {
+							setStatusFilter(val as SubmissionFilter);
+						}
+					}}
+					aria-label="Filter store submissions by status"
+					className="flex-wrap bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl self-start gap-1"
+				>
+					<ToggleGroupItem
+						value="pending_review"
 						size="sm"
-						onClick={() => setStatusFilter("pending_review")}
-						className="h-8 text-xs px-3 font-medium cursor-pointer rounded-lg gap-1.5"
+						className="h-8 text-xs px-3 font-medium cursor-pointer rounded-lg gap-1.5 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-xs"
 					>
 						Pending
 						{pendingCount > 0 && (
-							<span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500 text-white font-bold">
+							<Badge className="ml-1 px-1.5 py-0.5 text-[10px] bg-amber-500 text-white font-bold tabular-nums">
 								{pendingCount}
-							</span>
+							</Badge>
 						)}
-					</Button>
-					<Button
-						variant={statusFilter === "approved" ? "default" : "ghost"}
+					</ToggleGroupItem>
+					<ToggleGroupItem
+						value="approved"
 						size="sm"
-						onClick={() => setStatusFilter("approved")}
-						className="h-8 text-xs px-3 font-medium cursor-pointer rounded-lg"
+						className="h-8 text-xs px-3 font-medium cursor-pointer rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-xs"
 					>
 						Approved
-					</Button>
-					<Button
-						variant={statusFilter === "rejected" ? "default" : "ghost"}
+					</ToggleGroupItem>
+					<ToggleGroupItem
+						value="rejected"
 						size="sm"
-						onClick={() => setStatusFilter("rejected")}
-						className="h-8 text-xs px-3 font-medium cursor-pointer rounded-lg"
+						className="h-8 text-xs px-3 font-medium cursor-pointer rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-xs"
 					>
 						Rejected
-					</Button>
-					<Button
-						variant={statusFilter === "all" ? "default" : "ghost"}
+					</ToggleGroupItem>
+					<ToggleGroupItem
+						value="all"
 						size="sm"
-						onClick={() => setStatusFilter("all")}
-						className="h-8 text-xs px-3 font-medium cursor-pointer rounded-lg"
+						className="h-8 text-xs px-3 font-medium cursor-pointer rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-xs"
 					>
 						All
-					</Button>
-				</div>
+					</ToggleGroupItem>
+				</ToggleGroup>
 			</div>
 
 			{/* Submissions List */}
 			{isLoading ? (
 				<div className="py-20 flex flex-col items-center justify-center gap-3">
-					<Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+					<Spinner
+						className="size-8 text-emerald-600"
+						aria-label="Loading submissions"
+					/>
 					<p className="text-sm text-slate-500">Loading submissions...</p>
 				</div>
 			) : !submissions || submissions.length === 0 ? (
-				<Card className="rounded-2xl border-dashed border-slate-200 dark:border-slate-800 p-12 text-center shadow-none bg-slate-50/50 dark:bg-slate-900/30">
-					<div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400 mb-3">
-						<CheckCircle className="w-6 h-6" />
-					</div>
-					<h3 className="font-semibold text-slate-800 dark:text-slate-200 text-base">
-						No {statusFilter.replace("_", " ")} submissions
-					</h3>
-					<p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
-						{statusFilter === "pending_review"
-							? "All store submissions have been reviewed. Great work!"
-							: `There are currently no submissions with status '${statusFilter}'.`}
-					</p>
+				<Card className="rounded-2xl border-dashed border-slate-200 dark:border-slate-800 py-0 shadow-none bg-slate-50/50 dark:bg-slate-900/30">
+					<Empty className="p-12">
+						<EmptyHeader>
+							<EmptyMedia
+								variant="icon"
+								className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400"
+							>
+								<CheckCircle className="size-6" aria-hidden="true" />
+							</EmptyMedia>
+							<EmptyTitle className="font-semibold text-slate-800 dark:text-slate-200 text-base">
+								No {statusFilter.replace("_", " ")} submissions
+							</EmptyTitle>
+							<EmptyDescription className="text-slate-500 dark:text-slate-400">
+								{statusFilter === "pending_review"
+									? "All store submissions have been reviewed. Great work!"
+									: `There are currently no submissions with status '${statusFilter}'.`}
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
 				</Card>
 			) : (
 				<div className="space-y-4">
@@ -276,13 +304,14 @@ function StoreSubmissionsAdminPage() {
 											{submission.product?.imageFrontUrl ? (
 												<button
 													type="button"
+													aria-label={`Inspect ${submission.product.name} product photo`}
 													onClick={() =>
 														setInspectImage({
 															url: submission.product.imageFrontUrl!,
 															title: submission.product.name,
 														})
 													}
-													className="group relative w-16 h-20 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 shrink-0 overflow-hidden cursor-zoom-in border border-slate-200 dark:border-slate-700"
+													className="group relative w-16 h-20 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 shrink-0 overflow-hidden cursor-zoom-in border border-slate-200 dark:border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 												>
 													<img
 														src={submission.product.imageFrontUrl}
@@ -325,13 +354,14 @@ function StoreSubmissionsAdminPage() {
 											<div className="flex flex-col items-center">
 												<button
 													type="button"
+													aria-label={`Inspect verification proof photo for ${submission.product?.name || "product"}`}
 													onClick={() =>
 														setInspectImage({
 															url: submission.proofImageUrl,
 															title: `Verification photo for ${submission.product?.name || "Product"}`,
 														})
 													}
-													className="group relative w-20 h-24 rounded-xl bg-slate-950 p-1 overflow-hidden cursor-zoom-in border-2 border-emerald-500/40 shadow-sm"
+													className="group relative w-20 h-24 rounded-xl bg-slate-950 p-1 overflow-hidden cursor-zoom-in border-2 border-emerald-500/40 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 												>
 													<img
 														src={submission.proofImageUrl}
@@ -356,15 +386,11 @@ function StoreSubmissionsAdminPage() {
 													</span>
 													{submission.store ? (
 														<div className="flex items-center gap-2 mt-0.5">
-															{submission.store.logoUrl ? (
-																<img
-																	src={submission.store.logoUrl}
-																	alt=""
-																	className="w-5 h-5 rounded-full object-cover"
-																/>
-															) : (
-																<Store className="w-4 h-4 text-emerald-600" />
-															)}
+															<StoreAvatar
+																name={submission.store.name}
+																logoUrl={submission.store.logoUrl}
+																size="xs"
+															/>
 															<span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
 																{submission.store.name}
 															</span>
@@ -401,15 +427,16 @@ function StoreSubmissionsAdminPage() {
 														</strong>
 													</p>
 													<p className="text-[11px]">
-														{new Date(
-															submission.createdAt,
-														).toLocaleDateString(undefined, {
-															year: "numeric",
-															month: "short",
-															day: "numeric",
-															hour: "2-digit",
-															minute: "2-digit",
-														})}
+														{new Date(submission.createdAt).toLocaleDateString(
+															undefined,
+															{
+																year: "numeric",
+																month: "short",
+																day: "numeric",
+																hour: "2-digit",
+																minute: "2-digit",
+															},
+														)}
 													</p>
 												</div>
 
@@ -422,7 +449,10 @@ function StoreSubmissionsAdminPage() {
 															</Badge>
 														)}
 														{isRejected && (
-															<Badge variant="destructive" className="text-[10px]">
+															<Badge
+																variant="destructive"
+																className="text-[10px]"
+															>
 																Rejected
 															</Badge>
 														)}
@@ -447,7 +477,7 @@ function StoreSubmissionsAdminPage() {
 															}
 															className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 text-xs font-medium cursor-pointer shadow-sm flex-1 lg:flex-initial"
 														>
-															<Check className="w-3.5 h-3.5" />
+															<Check className="size-3.5" aria-hidden="true" />
 															Approve & Add Store
 														</Button>
 													) : (
@@ -460,7 +490,7 @@ function StoreSubmissionsAdminPage() {
 															}
 															className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5 text-xs font-medium cursor-pointer shadow-sm flex-1 lg:flex-initial"
 														>
-															<Check className="w-3.5 h-3.5" />
+															<Check className="size-3.5" aria-hidden="true" />
 															Resolve & Approve...
 														</Button>
 													)}
@@ -473,7 +503,7 @@ function StoreSubmissionsAdminPage() {
 																disabled={rejectMutation.isPending}
 																className="text-red-600 border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/40 gap-1.5 text-xs font-medium cursor-pointer flex-1 lg:flex-initial"
 															>
-																<X className="w-3.5 h-3.5" />
+																<X className="size-3.5" aria-hidden="true" />
 																Reject
 															</Button>
 														</AlertDialogTrigger>
@@ -485,10 +515,8 @@ function StoreSubmissionsAdminPage() {
 																<AlertDialogDescription>
 																	Are you sure you want to reject this store
 																	submission for{" "}
-																	<strong>
-																		{submission.product?.name}
-																	</strong>
-																	? This will mark the submission as rejected.
+																	<strong>{submission.product?.name}</strong>?
+																	This will mark the submission as rejected.
 																</AlertDialogDescription>
 															</AlertDialogHeader>
 															<AlertDialogFooter>
@@ -575,73 +603,66 @@ function StoreSubmissionsAdminPage() {
 						</DialogDescription>
 					</DialogHeader>
 
-					<div className="space-y-4 py-2">
-						{/* Mode Toggle */}
-						<div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-							<Button
-								type="button"
-								variant={resolveMode === "create" ? "default" : "ghost"}
-								size="sm"
-								onClick={() => setResolveMode("create")}
-								className="flex-1 text-xs font-medium cursor-pointer"
-							>
+					<Tabs
+						value={resolveMode}
+						onValueChange={(val) => {
+							if (val === "create" || val === "map") {
+								setResolveMode(val);
+							}
+						}}
+						className="gap-4 py-2"
+					>
+						<TabsList className="w-full bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+							<TabsTrigger value="create" className="flex-1 text-xs">
 								Create New Store
-							</Button>
-							<Button
-								type="button"
-								variant={resolveMode === "map" ? "default" : "ghost"}
-								size="sm"
-								onClick={() => setResolveMode("map")}
-								className="flex-1 text-xs font-medium cursor-pointer"
-							>
+							</TabsTrigger>
+							<TabsTrigger value="map" className="flex-1 text-xs">
 								Assign to Existing Store
-							</Button>
-						</div>
+							</TabsTrigger>
+						</TabsList>
 
-						{resolveMode === "create" ? (
-							<div className="space-y-2">
-								<Label htmlFor="newStoreName" className="text-xs font-medium">
-									New Store Name
-								</Label>
-								<Input
-									id="newStoreName"
-									value={newStoreName}
-									onChange={(e) => setNewStoreName(e.target.value)}
-									placeholder="e.g. Whole Foods"
-									className="rounded-xl"
-								/>
-								<p className="text-xs text-slate-500">
-									This will create a new store in your database and link it to
-									this product.
-								</p>
-							</div>
-						) : (
-							<div className="space-y-2">
-								<Label htmlFor="existingStore" className="text-xs font-medium">
-									Select Existing Store
-								</Label>
-								<Select
-									value={selectedExistingStoreId}
-									onValueChange={setSelectedExistingStoreId}
-								>
-									<SelectTrigger id="existingStore" className="rounded-xl">
-										<SelectValue placeholder="Choose store..." />
-									</SelectTrigger>
-									<SelectContent className="max-h-56">
-										{stores?.map((s) => (
-											<SelectItem key={s.id} value={s.id}>
-												{s.name}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-								<p className="text-xs text-slate-500">
-									Use this if the user made a typo or entered an existing store
-									under a different spelling.
-								</p>
-							</div>
-						)}
-					</div>
+						<TabsContent value="create" className="space-y-2">
+							<Label htmlFor="newStoreName" className="text-xs font-medium">
+								New Store Name
+							</Label>
+							<Input
+								id="newStoreName"
+								value={newStoreName}
+								onChange={(e) => setNewStoreName(e.target.value)}
+								placeholder="e.g. Whole Foods"
+								className="rounded-xl"
+							/>
+							<p className="text-xs text-slate-500">
+								This will create a new store in your database and link it to
+								this product.
+							</p>
+						</TabsContent>
+
+						<TabsContent value="map" className="space-y-2">
+							<Label htmlFor="existingStore" className="text-xs font-medium">
+								Select Existing Store
+							</Label>
+							<Select
+								value={selectedExistingStoreId}
+								onValueChange={setSelectedExistingStoreId}
+							>
+								<SelectTrigger id="existingStore" className="rounded-xl">
+									<SelectValue placeholder="Choose store..." />
+								</SelectTrigger>
+								<SelectContent className="max-h-56">
+									{stores?.map((s) => (
+										<SelectItem key={s.id} value={s.id}>
+											{s.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							<p className="text-xs text-slate-500">
+								Use this if the user made a typo or entered an existing store
+								under a different spelling.
+							</p>
+						</TabsContent>
+					</Tabs>
 
 					<DialogFooter>
 						<Button
@@ -656,7 +677,10 @@ function StoreSubmissionsAdminPage() {
 							className="bg-emerald-600 hover:bg-emerald-700 text-white"
 						>
 							{approveMutation.isPending ? (
-								<Loader2 className="w-4 h-4 animate-spin" />
+								<Spinner
+									className="size-4"
+									aria-label="Approving store submission"
+								/>
 							) : (
 								"Approve & Link Store"
 							)}

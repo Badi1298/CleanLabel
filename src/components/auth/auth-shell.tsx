@@ -6,7 +6,9 @@ import { sanitizeRedirectPath } from "#/components/auth/auth-fields";
 import { BrandLogo } from "#/components/brand-logo";
 import { LanguageSwitcher } from "#/components/language-switcher";
 import { Button } from "#/components/ui/button";
+import { Card } from "#/components/ui/card";
 import { ScoreBadge } from "#/components/ui/score-badge";
+import { Separator } from "#/components/ui/separator";
 import { authClient } from "#/lib/auth-client";
 import { getLocalizedAuthError } from "#/lib/i18n";
 import { usePwaInstall } from "#/lib/pwa-install";
@@ -121,23 +123,17 @@ export function AuthShell({
 
 			{/* Centered Auth Card */}
 			<main className="relative z-10 flex-1 w-full max-w-md mx-auto px-4 -mt-8 sm:-mt-9 pb-10 flex flex-col items-center">
-				<div className="w-full rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16221C] border border-[#EAE4D7] dark:border-[#24362D] shadow-[0_12px_32px_rgba(27,67,50,0.08)] p-5 sm:p-7">
+				<Card className="w-full gap-0 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] shadow-[0_12px_32px_rgba(27,67,50,0.08)] p-5 sm:p-7">
 					{children}
 
 					{showSocialAuth && (
 						<>
-							<div className="relative my-6">
-								<div
-									className="absolute inset-0 flex items-center"
-									aria-hidden="true"
-								>
-									<span className="w-full border-t border-[#EAE4D7] dark:border-[#24362D]" />
-								</div>
-								<div className="relative flex justify-center">
-									<span className="bg-white dark:bg-[#16221C] px-3 text-[11px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E]">
-										{m.auth_or_continue_with()}
-									</span>
-								</div>
+							<div className="my-6 flex items-center gap-3">
+								<Separator className="flex-1 shrink min-w-0 data-[orientation=horizontal]:w-auto bg-[#EAE4D7] dark:bg-[#24362D]" />
+								<span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-[#5C665E] dark:text-[#9AA89E]">
+									{m.auth_or_continue_with()}
+								</span>
+								<Separator className="flex-1 shrink min-w-0 data-[orientation=horizontal]:w-auto bg-[#EAE4D7] dark:bg-[#24362D]" />
 							</div>
 
 							<Button
@@ -160,7 +156,7 @@ export function AuthShell({
 					<div className="mt-6 pt-5 border-t border-[#F0EAE0] dark:border-[#22332A] text-center text-sm text-[#5C665E] dark:text-[#9AA89E]">
 						{footer}
 					</div>
-				</div>
+				</Card>
 
 				{/* Secondary scoring cue placed below the form so mobile keyboards never cover submit */}
 				<div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-[#5C665E] dark:text-[#9AA89E]">

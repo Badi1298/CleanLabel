@@ -9,7 +9,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
 	ArrowLeft,
 	ChevronRight,
-	Loader2,
 	SlidersHorizontal,
 	Store as StoreIcon,
 	X,
@@ -44,6 +43,8 @@ import {
 	BreadcrumbSeparator,
 } from "#/components/ui/breadcrumb";
 import { Button } from "#/components/ui/button";
+import { Spinner } from "#/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
 import {
@@ -474,18 +475,6 @@ function StoresPage() {
 		});
 	};
 
-	const handleToggleSubcategory = (
-		storeId: string,
-		parentId: string,
-		subCategoryId: string,
-	) => {
-		if (selectedSubcategory?.id === subCategoryId) {
-			handleSelectCategory(storeId, parentId);
-			return;
-		}
-		handleSelectSubcategory(parentId, subCategoryId);
-	};
-
 	const clearStoreFilters = () => {
 		navigate({
 			to: "/stores",
@@ -824,10 +813,7 @@ function StoresPage() {
 											className="gap-1.5 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] px-2.5 py-1 text-xs font-semibold tabular-nums shrink-0"
 										>
 											{isFetchingSections && (
-												<Loader2
-													className="w-3 h-3 animate-spin"
-													aria-hidden="true"
-												/>
+												<Spinner className="size-3" aria-hidden="true" />
 											)}
 											<span>
 												{m.common_products_count({
@@ -840,8 +826,8 @@ function StoresPage() {
 
 								{isPendingSections && !sectionsData ? (
 									<div className="py-16 flex justify-center">
-										<Loader2
-											className="w-6 h-6 animate-spin text-[#2D5A44]"
+										<Spinner
+											className="size-6 text-[#2D5A44]"
 											aria-label={m.common_loading_products()}
 										/>
 									</div>
@@ -960,10 +946,7 @@ function StoresPage() {
 										className="gap-1.5 rounded-full bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] px-2.5 py-1 text-xs font-semibold tabular-nums shrink-0"
 									>
 										{isFetchingFiltered && !isFetchingNextPage && (
-											<Loader2
-												className="w-3 h-3 animate-spin"
-												aria-hidden="true"
-											/>
+											<Spinner className="size-3" aria-hidden="true" />
 										)}
 										<span>
 											{m.common_results_count({ count: filteredTotalCount })}
@@ -976,62 +959,73 @@ function StoresPage() {
 										aria-label={m.stores_subcategories_in({
 											category: activeParentCategory.name,
 										})}
-										className="flex flex-wrap items-center gap-2 mb-5"
+										className="mb-5"
 									>
-										{activeSubcategories.map((subcat) => {
-											const isSubSelected =
-												selectedSubcategory?.id === subcat.id;
-											const subCount = categoryCounts.get(subcat.id) ?? 0;
+										<ToggleGroup
+											type="single"
+											value={selectedSubcategory?.id ?? ""}
+											spacing={2}
+											onValueChange={(nextSubId) => {
+												if (!nextSubId) {
+													handleSelectCategory(
+														selectedStore.id,
+														activeParentCategory.id,
+													);
+												} else {
+													handleSelectSubcategory(
+														activeParentCategory.id,
+														nextSubId,
+													);
+												}
+											}}
+											className="flex-wrap gap-2"
+										>
+											{activeSubcategories.map((subcat) => {
+												const isSubSelected =
+													selectedSubcategory?.id === subcat.id;
+												const subCount = categoryCounts.get(subcat.id) ?? 0;
 
-											return (
-												<Button
-													key={subcat.id}
-													type="button"
-													variant="outline"
-													size="sm"
-													onClick={() =>
-														handleToggleSubcategory(
-															selectedStore.id,
-															activeParentCategory.id,
-															subcat.id,
-														)
-													}
-													aria-pressed={isSubSelected}
-													className={cn(
-														"h-auto min-h-8.5 gap-1.5 px-3 py-1 rounded-full text-xs font-semibold shadow-none transition-colors cursor-pointer",
-														isSubSelected
-															? "bg-[#E3EDE7] dark:bg-[#1E3A2C] border-[#2D5A44]/50 dark:border-[#3D6E54] text-[#1B4332] dark:text-[#CBE3D4] hover:bg-[#D5E6DC] dark:hover:bg-[#234535] hover:border-[#2D5A44] hover:text-[#1B4332] dark:hover:text-[#CBE3D4]"
-															: "bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] text-[#5C665E] dark:text-[#9AA89E] hover:border-[#2D5A44] hover:text-[#1B3328] dark:hover:text-[#EDF2EE]",
-													)}
-												>
-													<span>{subcat.name}</span>
-													<Badge
-														variant="secondary"
+												return (
+													<ToggleGroupItem
+														key={subcat.id}
+														value={subcat.id}
+														variant="outline"
+														size="sm"
 														className={cn(
-															"px-1.5 py-0 text-[10px] font-bold rounded-full tabular-nums",
-															isSubSelected
-																? "bg-white/90 dark:bg-[#16221C] text-[#1B4332] dark:text-[#CBE3D4]"
-																: "bg-[#F3EFE6] dark:bg-[#1E2E26] text-[#5C665E] dark:text-[#9AA89E]",
+															"h-auto min-h-8.5 gap-1.5 px-3 py-1 rounded-full text-xs font-semibold shadow-none transition-colors cursor-pointer",
+															"bg-white dark:bg-[#16221C] border-[#EAE4D7] dark:border-[#24362D] text-[#5C665E] dark:text-[#9AA89E] hover:border-[#2D5A44] hover:bg-white dark:hover:bg-[#16221C] hover:text-[#1B3328] dark:hover:text-[#EDF2EE]",
+															"data-[state=on]:bg-[#E3EDE7] dark:data-[state=on]:bg-[#1E3A2C] data-[state=on]:border-[#2D5A44]/50 dark:data-[state=on]:border-[#3D6E54] data-[state=on]:text-[#1B4332] dark:data-[state=on]:text-[#CBE3D4] data-[state=on]:hover:bg-[#D5E6DC] dark:data-[state=on]:hover:bg-[#234535] data-[state=on]:hover:border-[#2D5A44] data-[state=on]:hover:text-[#1B4332] dark:data-[state=on]:hover:text-[#CBE3D4]",
 														)}
 													>
-														{subCount}
-													</Badge>
-													{isSubSelected && (
-														<X
-															className="w-3 h-3 shrink-0 opacity-80"
-															aria-hidden="true"
-														/>
-													)}
-												</Button>
-											);
-										})}
+														<span>{subcat.name}</span>
+														<Badge
+															variant="secondary"
+															className={cn(
+																"px-1.5 py-0 text-[10px] font-bold rounded-full tabular-nums",
+																isSubSelected
+																	? "bg-white/90 dark:bg-[#16221C] text-[#1B4332] dark:text-[#CBE3D4]"
+																	: "bg-[#F3EFE6] dark:bg-[#1E2E26] text-[#5C665E] dark:text-[#9AA89E]",
+															)}
+														>
+															{subCount}
+														</Badge>
+														{isSubSelected && (
+															<X
+																className="size-3 shrink-0 opacity-80"
+																aria-hidden="true"
+															/>
+														)}
+													</ToggleGroupItem>
+												);
+											})}
+										</ToggleGroup>
 									</nav>
 								)}
 
 								{isPendingFiltered && !infiniteData ? (
 									<div className="py-16 flex justify-center">
-										<Loader2
-											className="w-6 h-6 animate-spin text-[#2D5A44]"
+										<Spinner
+											className="size-6 text-[#2D5A44]"
 											aria-label={m.common_loading_products()}
 										/>
 									</div>
