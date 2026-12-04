@@ -1127,7 +1127,7 @@ function ProfilePage() {
 								value={draftFirstName}
 								onChange={(e) => setDraftFirstName(e.target.value)}
 								placeholder={m.onboarding_first_name_placeholder()}
-								className="h-auto min-h-11 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] text-sm text-[#1B3328] dark:text-[#EDF2EE] shadow-none focus-visible:border-[#2D5A44] focus-visible:ring-2 focus-visible:ring-[#2D5A44]/25"
+								className="h-auto min-h-11 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] text-base pointer-fine:md:text-sm text-[#1B3328] dark:text-[#EDF2EE] shadow-none focus-visible:border-[#2D5A44] focus-visible:ring-2 focus-visible:ring-[#2D5A44]/25"
 							/>
 						</div>
 
@@ -1145,7 +1145,7 @@ function ProfilePage() {
 								value={draftLastName}
 								onChange={(e) => setDraftLastName(e.target.value)}
 								placeholder={m.onboarding_last_name_placeholder()}
-								className="h-auto min-h-11 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] text-sm text-[#1B3328] dark:text-[#EDF2EE] shadow-none focus-visible:border-[#2D5A44] focus-visible:ring-2 focus-visible:ring-[#2D5A44]/25"
+								className="h-auto min-h-11 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#121D17] border-[#EAE4D7] dark:border-[#2B3D33] text-base pointer-fine:md:text-sm text-[#1B3328] dark:text-[#EDF2EE] shadow-none focus-visible:border-[#2D5A44] focus-visible:ring-2 focus-visible:ring-[#2D5A44]/25"
 							/>
 						</div>
 
