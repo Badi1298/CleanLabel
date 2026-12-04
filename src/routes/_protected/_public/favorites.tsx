@@ -124,11 +124,13 @@ function FavoritesPage() {
 							</InputGroupAddon>
 							<InputGroupInput
 								type="search"
+								name="q"
+								enterKeyHint="search"
 								placeholder={m.favorites_search_placeholder()}
 								value={searchQuery}
 								onChange={(e) => setSearchQuery(e.target.value)}
 								aria-label={m.favorites_search_aria()}
-								className="h-full text-sm md:text-[15px] text-[#1B3328] dark:text-[#EDF2EE] placeholder:text-[#7D857E] dark:placeholder:text-[#8E9B92] [&::-webkit-search-cancel-button]:hidden"
+								className="h-full text-base pointer-fine:md:text-[15px] text-[#1B3328] dark:text-[#EDF2EE] placeholder:text-[#7D857E] dark:placeholder:text-[#8E9B92] [&::-webkit-search-cancel-button]:hidden"
 							/>
 							{searchQuery.length > 0 && (
 								<InputGroupAddon align="inline-end" className="pr-3">
