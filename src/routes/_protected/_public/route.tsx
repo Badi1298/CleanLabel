@@ -196,7 +196,7 @@ function RouteComponent() {
 					aria-label={m.nav_mobile_aria()}
 					data-compact={isCompact ? "true" : "false"}
 					className={cn(
-						"relative pointer-events-auto max-w-md mx-auto grid grid-cols-5 items-center gap-0.5 p-1.5 min-h-(--mobile-nav-height) rounded-[28px] origin-bottom bg-[#FDFBF7]/92 supports-backdrop-filter:bg-[#FDFBF7]/58 dark:bg-[#131F19]/92 dark:supports-backdrop-filter:bg-[#131F19]/58 backdrop-blur-2xl backdrop-saturate-180 border border-white/65 dark:border-white/12 shadow-[0_8px_32px_rgba(27,67,50,0.14),0_1px_3px_rgba(27,67,50,0.08),inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[0_10px_34px_rgba(0,0,0,0.5),0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out focus-within:scale-100 focus-within:translate-y-0",
+						"relative pointer-events-auto max-w-md mx-auto grid grid-cols-5 items-center gap-0.5 p-1.5 min-h-(--mobile-nav-height) rounded-[28px] origin-bottom bg-[#FDFBF7]/92 supports-backdrop-filter:bg-[#FDFBF7]/58 dark:bg-[#131F19]/92 dark:supports-backdrop-filter:bg-[#131F19]/58 backdrop-blur-2xl backdrop-saturate-180 border border-white/65 dark:border-white/12 shadow-[0_8px_32px_rgba(27,67,50,0.14),0_1px_3px_rgba(27,67,50,0.08),inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[0_10px_34px_rgba(0,0,0,0.5),0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out has-focus-visible:scale-100 has-focus-visible:translate-y-0",
 						isCompact
 							? "motion-safe:scale-[0.88] motion-safe:translate-y-1"
 							: "scale-100 translate-y-0",
