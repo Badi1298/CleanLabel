@@ -97,10 +97,10 @@ function RouteComponent() {
 			{/* Mobile Floating Pill Navigation */}
 			<div className="md:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-(--mobile-nav-bottom-offset)">
 				{/* Subtle bottom edge fade scrim behind the floating pill */}
-				<div
+				{/* <div
 					aria-hidden="true"
-					className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(var(--mobile-nav-height)+var(--mobile-nav-bottom-offset)+0.75rem)] bg-linear-to-t from-background via-background/80 to-transparent"
-				/>
+					className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(var(--mobile-nav-height)+var(--mobile-nav-bottom-offset)+0.75rem)] bg-linear-to-t from-background via-background to-transparent"
+				/> */}
 				<nav
 					aria-label={m.nav_mobile_aria()}
 					className="relative pointer-events-auto max-w-md mx-auto grid grid-cols-5 items-center gap-0.5 p-1.5 min-h-(--mobile-nav-height) rounded-[28px] bg-[#FDFBF7]/92 supports-backdrop-filter:bg-[#FDFBF7]/84 dark:bg-[#131F19]/92 dark:supports-backdrop-filter:bg-[#131F19]/84 backdrop-blur-xl border border-[#EAE4D7]/90 dark:border-[#24362D]/90 shadow-[0_8px_28px_rgba(27,67,50,0.12),0_1px_3px_rgba(27,67,50,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3)]"
