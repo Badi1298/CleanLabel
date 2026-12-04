@@ -1,6 +1,14 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
-import { detectClientPlatform } from "#/lib/analytics-client";
+import {
+	createFileRoute,
+	Outlet,
+	redirect,
+	useLocation,
+} from "@tanstack/react-router";
+import { useCallback, useEffect, useRef } from "react";
+import {
+	detectClientPlatform,
+	getAnalyticsCalendarDate,
+} from "#/lib/analytics-client";
 import { hasLocaleCookie, isAppLocale } from "#/lib/i18n";
 import { usePwaInstall } from "#/lib/pwa-install";
 import { getLocale, setLocale } from "#/paraglide/runtime.js";
@@ -30,23 +38,40 @@ export const Route = createFileRoute("/_protected")({
 
 function RouteComponent() {
 	const { session } = Route.useRouteContext();
+	const pathname = useLocation({ select: (loc) => loc.pathname });
 	const { isStandalone, isInstalled } = usePwaInstall();
 	const hasBackfilledRef = useRef(false);
+	const activeUserIdRef = useRef(session.user.id);
+	const inFlightPresenceKeyRef = useRef<string | null>(null);
 	const recordedPresenceRef = useRef<{
 		userId: string;
+		date: string;
 		isStandalone: boolean;
 		isInstalled: boolean;
 	} | null>(null);
 
 	useEffect(() => {
+		activeUserIdRef.current = session.user.id;
+	}, [session.user.id]);
+
+	const syncPresence = useCallback(() => {
 		if (session.user.role !== "client") {
 			return;
 		}
+		if (
+			typeof document !== "undefined" &&
+			document.visibilityState === "hidden"
+		) {
+			return;
+		}
 
+		const userId = session.user.id;
+		const today = getAnalyticsCalendarDate();
 		const prev = recordedPresenceRef.current;
+		const isSameUserAndDay = prev?.userId === userId && prev.date === today;
+
 		const shouldRecord =
-			!prev ||
-			prev.userId !== session.user.id ||
+			!isSameUserAndDay ||
 			(!prev.isStandalone && isStandalone) ||
 			(!prev.isInstalled && isInstalled);
 
@@ -54,11 +79,12 @@ function RouteComponent() {
 			return;
 		}
 
-		recordedPresenceRef.current = {
-			userId: session.user.id,
-			isStandalone,
-			isInstalled,
-		};
+		const requestKey = `${userId}|${today}|${isStandalone}|${isInstalled}`;
+		if (inFlightPresenceKeyRef.current === requestKey) {
+			return;
+		}
+
+		inFlightPresenceKeyRef.current = requestKey;
 
 		recordClientPresence({
 			data: {
@@ -66,8 +92,56 @@ function RouteComponent() {
 				isInstalled,
 				platform: detectClientPlatform(),
 			},
-		}).catch(() => {});
+		})
+			.then((result) => {
+				if (!result?.recorded || activeUserIdRef.current !== userId) {
+					return;
+				}
+				const latest = recordedPresenceRef.current;
+				const isSameLatest = latest?.userId === userId && latest.date === today;
+				recordedPresenceRef.current = {
+					userId,
+					date: today,
+					isStandalone:
+						(isSameLatest ? latest.isStandalone : false) || isStandalone,
+					isInstalled:
+						(isSameLatest ? latest.isInstalled : false) || isInstalled,
+				};
+			})
+			.catch(() => {})
+			.finally(() => {
+				if (inFlightPresenceKeyRef.current === requestKey) {
+					inFlightPresenceKeyRef.current = null;
+				}
+			});
 	}, [session.user.id, session.user.role, isStandalone, isInstalled]);
+
+	useEffect(() => {
+		void pathname;
+		syncPresence();
+	}, [pathname, syncPresence]);
+
+	useEffect(() => {
+		if (typeof window === "undefined" || typeof document === "undefined") {
+			return;
+		}
+
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === "visible") {
+				syncPresence();
+			}
+		};
+
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+		window.addEventListener("pageshow", syncPresence);
+		window.addEventListener("online", syncPresence);
+
+		return () => {
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+			window.removeEventListener("pageshow", syncPresence);
+			window.removeEventListener("online", syncPresence);
+		};
+	}, [syncPresence]);
 
 	useEffect(() => {
 		const userRecord = session.user as { preferredLocale?: string | null };

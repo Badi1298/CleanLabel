@@ -13,6 +13,10 @@ export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: "pg" }),
 	baseURL: getBetterAuthUrl(),
 	secret: getBetterAuthSecret(),
+	session: {
+		expiresIn: 60 * 60 * 24 * 30, // 30 days
+		updateAge: 60 * 60 * 24, // Refresh active sessions every 24 hours
+	},
 	emailAndPassword: {
 		enabled: true,
 		revokeSessionsOnPasswordReset: true,
