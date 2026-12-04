@@ -2,12 +2,15 @@ import {
 	createFileRoute,
 	Link,
 	Outlet,
+	useLocation,
 	useRouteContext,
 } from "@tanstack/react-router";
 import { Heart, Home, Search, Store, User } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "#/components/brand-logo";
 import { LanguageSwitcher } from "#/components/language-switcher";
 import { Onboarding } from "#/components/Onboarding";
+import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
 
 export const Route = createFileRoute("/_protected/_public")({
@@ -44,9 +47,102 @@ function getNavItems() {
 	];
 }
 
+function useCompactMobileNav() {
+	const pathname = useLocation({ select: (loc) => loc.pathname });
+	const [isCompact, setIsCompact] = useState(false);
+	const lastScrollYRef = useRef(0);
+	const anchorScrollYRef = useRef(0);
+	const lastDirectionRef = useRef<"up" | "down" | null>(null);
+
+	useEffect(() => {
+		void pathname;
+		setIsCompact(false);
+		if (typeof window !== "undefined") {
+			const y = Math.max(0, window.scrollY);
+			lastScrollYRef.current = y;
+			anchorScrollYRef.current = y;
+			lastDirectionRef.current = null;
+		}
+	}, [pathname]);
+
+	useEffect(() => {
+		if (typeof window === "undefined") {
+			return;
+		}
+
+		let frameId = 0;
+
+		const updateFromScroll = () => {
+			frameId = 0;
+
+			if (window.innerWidth >= 768) {
+				setIsCompact(false);
+				return;
+			}
+
+			const currentY = Math.max(0, window.scrollY);
+
+			if (currentY <= 24) {
+				setIsCompact(false);
+				lastScrollYRef.current = currentY;
+				anchorScrollYRef.current = currentY;
+				lastDirectionRef.current = null;
+				return;
+			}
+
+			const maxScrollY = Math.max(
+				0,
+				document.documentElement.scrollHeight - window.innerHeight,
+			);
+			if (maxScrollY > 0 && currentY >= maxScrollY - 8) {
+				lastScrollYRef.current = currentY;
+				return;
+			}
+
+			const step = currentY - lastScrollYRef.current;
+			if (Math.abs(step) < 1) {
+				return;
+			}
+
+			const dir = step > 0 ? "down" : "up";
+			if (dir !== lastDirectionRef.current) {
+				lastDirectionRef.current = dir;
+				anchorScrollYRef.current = lastScrollYRef.current;
+			}
+
+			const travel = currentY - anchorScrollYRef.current;
+			if (dir === "down" && travel >= 24 && currentY > 48) {
+				setIsCompact(true);
+			} else if (dir === "up" && travel <= -16) {
+				setIsCompact(false);
+			}
+
+			lastScrollYRef.current = currentY;
+		};
+
+		const handleScroll = () => {
+			if (frameId !== 0) {
+				return;
+			}
+			frameId = window.requestAnimationFrame(updateFromScroll);
+		};
+
+		window.addEventListener("scroll", handleScroll, { passive: true });
+		return () => {
+			window.removeEventListener("scroll", handleScroll);
+			if (frameId !== 0) {
+				window.cancelAnimationFrame(frameId);
+			}
+		};
+	}, []);
+
+	return isCompact;
+}
+
 function RouteComponent() {
 	const { session } = useRouteContext({ from: "/_protected" });
 	const navItems = getNavItems();
+	const isCompact = useCompactMobileNav();
 
 	return (
 		<div className="relative min-h-screen pb-(--mobile-nav-clearance) md:pb-10 bg-[#FAF8F5] dark:bg-[#0E1612] text-[#1B3328] dark:text-[#EDF2EE]">
@@ -96,24 +192,25 @@ function RouteComponent() {
 
 			{/* Mobile Floating Pill Navigation */}
 			<div className="md:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-(--mobile-nav-bottom-offset)">
-				{/* Subtle bottom edge fade scrim behind the floating pill */}
-				{/* <div
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(var(--mobile-nav-height)+var(--mobile-nav-bottom-offset)+0.75rem)] bg-linear-to-t from-background via-background to-transparent"
-				/> */}
 				<nav
 					aria-label={m.nav_mobile_aria()}
-					className="relative pointer-events-auto max-w-md mx-auto grid grid-cols-5 items-center gap-0.5 p-1.5 min-h-(--mobile-nav-height) rounded-[28px] bg-[#FDFBF7]/92 supports-backdrop-filter:bg-[#FDFBF7]/84 dark:bg-[#131F19]/92 dark:supports-backdrop-filter:bg-[#131F19]/84 backdrop-blur-xl border border-[#EAE4D7]/90 dark:border-[#24362D]/90 shadow-[0_8px_28px_rgba(27,67,50,0.12),0_1px_3px_rgba(27,67,50,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3)]"
+					data-compact={isCompact ? "true" : "false"}
+					className={cn(
+						"relative pointer-events-auto max-w-md mx-auto grid grid-cols-5 items-center gap-0.5 p-1.5 min-h-(--mobile-nav-height) rounded-[28px] origin-bottom bg-[#FDFBF7]/92 supports-backdrop-filter:bg-[#FDFBF7]/58 dark:bg-[#131F19]/92 dark:supports-backdrop-filter:bg-[#131F19]/58 backdrop-blur-2xl backdrop-saturate-180 border border-white/65 dark:border-white/12 shadow-[0_8px_32px_rgba(27,67,50,0.14),0_1px_3px_rgba(27,67,50,0.08),inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[0_10px_34px_rgba(0,0,0,0.5),0_1px_2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out focus-within:scale-100 focus-within:translate-y-0",
+						isCompact
+							? "motion-safe:scale-[0.88] motion-safe:translate-y-1"
+							: "scale-100 translate-y-0",
+					)}
 				>
 					{navItems.map(({ to, label, Icon, exact }) => (
 						<Link
 							key={to}
 							to={to}
 							activeOptions={{ exact }}
-							className="flex flex-col items-center justify-center gap-1 min-h-13 min-w-11 px-0.5 rounded-[22px] text-[#687069] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#CBE3D4] select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] transition-[color,background-color,transform] duration-150 motion-safe:active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:focus-visible:ring-[#6EC89A] forced-colors:border forced-colors:border-transparent"
+							className="flex flex-col items-center justify-center gap-1 min-h-13 min-w-11 px-0.5 rounded-[22px] text-[#3E4D44] dark:text-[#B8C7BD] hover:text-[#1B4332] dark:hover:text-[#CBE3D4] select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] transition-[color,background-color,transform] duration-150 motion-safe:active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:focus-visible:ring-[#6EC89A] forced-colors:border forced-colors:border-transparent"
 							activeProps={{
 								className:
-									"bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold shadow-[inset_0_0_0_1px_rgba(27,67,50,0.06)] dark:shadow-[inset_0_0_0_1px_rgba(203,227,212,0.08)] forced-colors:border-[Highlight]",
+									"bg-[#E3EDE7]/85 dark:bg-[#1E3A2C]/85 text-[#1B4332] dark:text-[#CBE3D4] font-semibold shadow-[inset_0_0_0_1px_rgba(27,67,50,0.08)] dark:shadow-[inset_0_0_0_1px_rgba(203,227,212,0.12)] forced-colors:border-[Highlight]",
 							}}
 						>
 							{({ isActive }) => (
