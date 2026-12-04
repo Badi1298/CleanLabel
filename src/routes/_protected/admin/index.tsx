@@ -414,7 +414,7 @@ function AdminDashboardPage() {
 									Daily Active Users (Last 30 Days)
 								</h3>
 								<CardDescription>
-									All active client sessions vs. standalone PWA launches
+									Unique active client users vs. standalone PWA users
 								</CardDescription>
 							</CardHeader>
 							<CardContent>

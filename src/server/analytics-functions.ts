@@ -13,9 +13,8 @@ import {
 	userFavoriteProducts,
 } from "#/db/app-schema";
 import { user } from "#/db/auth-schema";
+import { ANALYTICS_TIMEZONE } from "#/lib/analytics-client";
 import { ensureSession } from "./auth-functions";
-
-const ANALYTICS_TIMEZONE = "Europe/Bucharest";
 
 const recordClientPresenceSchema = z.object({
 	isStandalone: z.boolean(),
