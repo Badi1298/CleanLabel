@@ -256,7 +256,7 @@ function Home() {
 											categoryId: category.id,
 											...(storeId ? { storeId } : {}),
 										}}
-										className="group snap-start shrink-0 w-21.5 md:w-auto flex flex-col items-center gap-2 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] rounded-2xl"
+										className="group snap-start shrink-0 w-21.5 md:w-auto min-w-0 flex flex-col items-center gap-2 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] rounded-2xl"
 									>
 										<CategoryIcon
 											name={category.name}
@@ -264,8 +264,8 @@ function Home() {
 											loading="eager"
 											className="w-20 h-20 md:w-22 md:h-22 drop-shadow-[0_6px_14px_rgba(4,42,32,0.16)] transition-transform duration-200 group-hover:scale-105"
 										/>
-										<div className="flex flex-col items-center gap-0.5 w-full">
-											<span className="text-[13px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] group-hover:text-[#1B4332] dark:group-hover:text-emerald-300 transition-colors line-clamp-2 leading-tight">
+										<div className="flex flex-col items-center gap-0.5 w-full min-w-0">
+											<span className="w-full min-w-0 text-[13px] font-semibold text-[#1B3328] dark:text-[#EDF2EE] group-hover:text-[#1B4332] dark:group-hover:text-emerald-300 transition-colors line-clamp-2 leading-tight wrap-anywhere">
 												{category.name}
 											</span>
 											<span className="hidden md:block text-[11px] text-[#5C665E] dark:text-[#9AA89E] font-medium">
