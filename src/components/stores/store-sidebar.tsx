@@ -348,7 +348,7 @@ export function MobileStoreDrawer({
 			<SheetContent
 				id={id}
 				side="left"
-				className="w-[min(21rem,84dvw)] sm:max-w-[21rem] p-0 gap-0 bg-[#FDFBF7] dark:bg-[#131F19] text-[#1B3328] dark:text-[#EDF2EE] border-r border-[#EAE4D7] dark:border-[#24362D]"
+				className="w-[min(21rem,84dvw)] sm:max-w-84 p-0 gap-0 bg-[#FDFBF7] dark:bg-[#131F19] text-[#1B3328] dark:text-[#EDF2EE] border-r border-[#EAE4D7] dark:border-[#24362D]"
 			>
 				<SheetHeader className="px-4 py-3.5 pr-12 border-b border-[#EAE4D7] dark:border-[#24362D] text-left gap-0.5 shrink-0">
 					<SheetTitle className="text-base font-bold tracking-tight text-[#1B3328] dark:text-[#FBF4E6]">
@@ -359,7 +359,14 @@ export function MobileStoreDrawer({
 					</SheetDescription>
 				</SheetHeader>
 
-				<div className="flex-1 min-h-0 overflow-y-auto px-3 py-3">
+				<div
+					className={cn(
+						"flex-1 min-h-0 overflow-y-auto px-3 pt-3",
+						selectedStore
+							? "pb-3"
+							: "pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
+					)}
+				>
 					<StoreNavList
 						stores={stores}
 						selectedStoreId={selectedStoreId}
@@ -383,7 +390,7 @@ export function MobileStoreDrawer({
 				</div>
 
 				{selectedStore && (
-					<SheetFooter className="px-4 py-3 border-t border-[#EAE4D7] dark:border-[#24362D] bg-[#FAF8F5] dark:bg-[#0E1612] shrink-0">
+					<SheetFooter className="px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-[#EAE4D7] dark:border-[#24362D] bg-[#FAF8F5] dark:bg-[#0E1612] shrink-0">
 						<Button
 							type="button"
 							onClick={() => onOpenChange(false)}

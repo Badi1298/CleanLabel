@@ -53,6 +53,13 @@
   --sidebar-accent-foreground: #1B4332;
   --sidebar-border: #EAE4D7;
   --sidebar-ring: #2D5A44;
+
+  /* Mobile floating bottom navigation geometry */
+  --mobile-nav-height: 4rem;
+  --mobile-nav-bottom-offset: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  --mobile-nav-clearance: calc(
+    var(--mobile-nav-height) + var(--mobile-nav-bottom-offset) + 1rem
+  );
 }
 
 .dark {
@@ -152,6 +159,12 @@ body,
 
 html {
   touch-action: manipulation;
+}
+
+@media (width < 48rem) {
+  html {
+    scroll-padding-bottom: var(--mobile-nav-clearance);
+  }
 }
 
 body {

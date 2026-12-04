@@ -49,7 +49,7 @@ function RouteComponent() {
 	const navItems = getNavItems();
 
 	return (
-		<div className="relative min-h-screen pb-20 md:pb-10 bg-[#FAF8F5] dark:bg-[#0E1612] text-[#1B3328] dark:text-[#EDF2EE]">
+		<div className="relative min-h-screen pb-(--mobile-nav-clearance) md:pb-10 bg-[#FAF8F5] dark:bg-[#0E1612] text-[#1B3328] dark:text-[#EDF2EE]">
 			{/* Desktop & Tablet Slim Top Navigation */}
 			<header className="hidden md:block sticky top-0 z-40 bg-[#1B4332]/95 dark:bg-[#112A1F]/95 backdrop-blur-md border-b border-[#FCE8C6]/12">
 				<div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
@@ -94,31 +94,36 @@ function RouteComponent() {
 			<Onboarding user={session.user} />
 			<Outlet />
 
-			{/* Mobile Sticky Bottom Navigation */}
-			<div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FDFBF7]/95 dark:bg-[#131F19]/95 backdrop-blur-md border-t border-[#EAE4D7] dark:border-[#24362D] shadow-[0_-4px_20px_rgba(27,67,50,0.06)] pb-[env(safe-area-inset-bottom)]">
+			{/* Mobile Floating Pill Navigation */}
+			<div className="md:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-(--mobile-nav-bottom-offset)">
+				{/* Subtle bottom edge fade scrim behind the floating pill */}
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(var(--mobile-nav-height)+var(--mobile-nav-bottom-offset)+0.75rem)] bg-linear-to-t from-background via-background/80 to-transparent"
+				/>
 				<nav
 					aria-label={m.nav_mobile_aria()}
-					className="grid grid-cols-5 items-center max-w-md mx-auto px-2 py-1.5 h-[66px]"
+					className="relative pointer-events-auto max-w-md mx-auto grid grid-cols-5 items-center gap-0.5 p-1.5 min-h-(--mobile-nav-height) rounded-[28px] bg-[#FDFBF7]/92 supports-backdrop-filter:bg-[#FDFBF7]/84 dark:bg-[#131F19]/92 dark:supports-backdrop-filter:bg-[#131F19]/84 backdrop-blur-xl border border-[#EAE4D7]/90 dark:border-[#24362D]/90 shadow-[0_8px_28px_rgba(27,67,50,0.12),0_1px_3px_rgba(27,67,50,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3)]"
 				>
 					{navItems.map(({ to, label, Icon, exact }) => (
 						<Link
 							key={to}
 							to={to}
 							activeOptions={{ exact }}
-							className="flex flex-col items-center justify-center gap-1 h-13 px-1 rounded-xl text-[#687069] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#CBE3D4] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]"
+							className="flex flex-col items-center justify-center gap-1 min-h-13 min-w-11 px-0.5 rounded-[22px] text-[#687069] dark:text-[#9AA89E] hover:text-[#1B4332] dark:hover:text-[#CBE3D4] select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] transition-[color,background-color,transform] duration-150 motion-safe:active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:focus-visible:ring-[#6EC89A] forced-colors:border forced-colors:border-transparent"
 							activeProps={{
 								className:
-									"bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold",
+									"bg-[#E3EDE7] dark:bg-[#1E3A2C] text-[#1B4332] dark:text-[#CBE3D4] font-semibold shadow-[inset_0_0_0_1px_rgba(27,67,50,0.06)] dark:shadow-[inset_0_0_0_1px_rgba(203,227,212,0.08)] forced-colors:border-[Highlight]",
 							}}
 						>
 							{({ isActive }) => (
 								<>
 									<Icon
 										className="w-5 h-5 shrink-0"
-										strokeWidth={isActive ? 2.25 : 1.85}
+										strokeWidth={isActive ? 2.25 : 1.8}
 										aria-hidden="true"
 									/>
-									<span className="text-[11px] leading-none tracking-tight">
+									<span className="text-[10.5px] leading-none tracking-tight whitespace-nowrap">
 										{label}
 									</span>
 								</>
